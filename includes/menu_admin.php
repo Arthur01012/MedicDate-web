@@ -8,8 +8,8 @@
     <a href="./especialidades.php">Especialidades</a>
     <a href="#medicos">Médicos</a>
     <a href="./resenas.php">Reseñas</a>
-    <a href="./faq.php">Preguntas frecuentes</a>
-    <a href="#consejos">Consejos y noticias</a>
+    <a class="<?= $activo === 'faq' ? 'on' : '' ?>" href="./faq.php">Preguntas frecuentes</a>
+    <a class="<?= $activo === 'consejos' ? 'on' : '' ?>" href="./consejos.html">Consejos y noticias</a>
     <a href="#centro">Datos del centro</a>
-    <a href="./aviso.php">Aviso de privacidad</a>
+    <a class="<?= $activo === 'aviso' ? 'on' : '' ?>" href="./aviso.php">Aviso de privacidad</a>
 </aside>
