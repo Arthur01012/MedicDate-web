@@ -14,7 +14,7 @@
                 <li class="nav-item"><a class="nav-link<?= $pagina === 'especialidades' ? ' active' : '' ?>" href="<?= $rutaBase ?>pages/public/especialidades.php"<?= $pagina === 'especialidades' ? ' aria-current="page"' : '' ?>>Especialidades</a></li>
                 <li class="nav-item"><a class="nav-link" href="<?= $rutaBase ?>servicios.html">Servicios</a></li>
                 <li class="nav-item"><a class="nav-link" href="<?= $rutaBase ?>nosotros.html">Quiénes somos</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= $rutaBase ?>consejos.html">Consejos y noticias</a></li>
+                <li class="nav-item"><a class="nav-link<?= $pagina === 'consejos' ? ' active' : '' ?>" href="<?= $rutaBase ?>pages/public/consejos.php"<?= $pagina === 'consejos' ? ' aria-current="page"' : '' ?>>Consejos y noticias</a></li>
                 <li class="nav-item ms-md-2"><a class="btn btn-outline-primary d-flex align-items-center" style="height: 44px" href="<?= $rutaBase ?>pages/public/login.php">Acceso del personal</a></li>
             </ul>
         </div>

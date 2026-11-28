@@ -225,7 +225,7 @@ require __DIR__ . '/includes/header.php';
             <div class="col-6 col-md-auto">
                 <h2>Información</h2>
                 <a href="nosotros.html">Quiénes somos</a>
-                <a href="consejos.html">Consejos y noticias</a>
+                <a href="pages/public/consejos.php">Consejos y noticias</a>
                 <a href="pages/public/faq.php">Preguntas frecuentes</a>
                 <a href="pages/public/aviso.php">Aviso de privacidad</a>
             </div>
