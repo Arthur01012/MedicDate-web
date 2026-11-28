@@ -83,7 +83,7 @@ $textoForm = $enviado ?? ($actual['texto'] ?? '');
 
                     <div style="display:flex;gap:12px;flex-wrap:wrap">
                         <button type="submit" class="btn btn-p">Guardar cambios</button>
-                        <a class="btn btn-o" href="../../../aviso.php" target="_blank" rel="noopener">Ver en el portal</a>
+                        <a class="btn btn-o" href="../../public/aviso.php" target="_blank" rel="noopener">Ver en el portal</a>
                     </div>
                 </form>
             </div>

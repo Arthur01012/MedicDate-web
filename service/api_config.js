@@ -170,7 +170,7 @@
     }
   }
 
-  function cerrarSesion(rutaLogin = '../../../login.php') {
+  function cerrarSesion(rutaLogin = '../../public/login.php') {
     limpiarSesion();
     global.location.href = rutaLogin;
   }

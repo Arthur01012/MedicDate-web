@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../web/apis/medicdate/config/conexion.php';
+require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
@@ -15,12 +15,13 @@ $especialidades = $conexion
     ->fetch_all(MYSQLI_ASSOC);
 $conexion->close();
 
-$title  = 'Especialidades | MedicDate';
-$pagina = 'especialidades';
-require __DIR__ . '/includes/head.php';
+$title    = 'Especialidades | MedicDate';
+$pagina   = 'especialidades';
+$rutaBase = '../../';
+require __DIR__ . '/../../includes/head.php';
 ?>
-<link href="styles/especialidades.css" rel="stylesheet">
-<?php require __DIR__ . '/includes/header.php'; ?>
+<link href="../../styles/especialidades.css" rel="stylesheet">
+<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 
@@ -52,4 +53,4 @@ require __DIR__ . '/includes/head.php';
 
 </main>
 
-<?php require __DIR__ . '/includes/pie_esp.php'; ?>
+<?php require __DIR__ . '/../../includes/pie_esp.php'; ?>

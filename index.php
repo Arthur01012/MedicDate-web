@@ -218,7 +218,7 @@ require __DIR__ . '/includes/header.php';
             <div class="col-6 col-md-auto">
                 <h2>Explorar</h2>
                 <a href="index.php">Inicio</a>
-                <a href="especialidades.php">Especialidades</a>
+                <a href="pages/public/especialidades.php">Especialidades</a>
                 <a href="medicos.html">Médicos</a>
                 <a href="servicios.html">Servicios</a>
             </div>
@@ -226,8 +226,8 @@ require __DIR__ . '/includes/header.php';
                 <h2>Información</h2>
                 <a href="nosotros.html">Quiénes somos</a>
                 <a href="consejos.html">Consejos y noticias</a>
-                <a href="faq.php">Preguntas frecuentes</a>
-                <a href="aviso.php">Aviso de privacidad</a>
+                <a href="pages/public/faq.php">Preguntas frecuentes</a>
+                <a href="pages/public/aviso.php">Aviso de privacidad</a>
             </div>
             <div class="col-12 col-md-4">
                 <h2>Contacto</h2>
@@ -237,7 +237,7 @@ require __DIR__ . '/includes/header.php';
             </div>
             <div class="col-6 col-md-auto">
                 <h2>Personal</h2>
-                <a class="destacado" href="login.php">Acceso del personal</a>
+                <a class="destacado" href="pages/public/login.php">Acceso del personal</a>
             </div>
         </div>
     </div>

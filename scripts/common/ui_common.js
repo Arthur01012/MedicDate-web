@@ -207,7 +207,7 @@
   async function inicializarLayoutPrivado({ rol, navActivo }) {
     const sesion = global.MedicDateApi.obtenerSesion(rol);
     if (!sesion) {
-      global.location.replace('../../../login.php');
+      global.location.replace('../../public/login.php');
       return null;
     }
 

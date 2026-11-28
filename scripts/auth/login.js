@@ -1,7 +1,7 @@
 const DESTINO_POR_ROL = {
-    administrador: "pages/private/admin/panel.html",
-    asistente: "pages/private/asistente/agenda_general.html",
-    medico: "pages/private/doctor/resumen.html"
+    administrador: "../private/admin/panel.html",
+    asistente: "../private/asistente/agenda_general.html",
+    medico: "../private/doctor/resumen.html"
 };
 
 const formLogin = document.getElementById("formLogin");
