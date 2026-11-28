@@ -18,7 +18,7 @@
              <div class="col-6 col-md-auto">
                 <h2>Información</h2>
                 <a href="<?= $rutaBase ?>nosotros.html">Quiénes somos</a>
-                <a href="<?= $rutaBase ?>consejos.html">Consejos y noticias</a>
+                <a href="<?= $rutaBase ?>pages/public/consejos.php">Consejos y noticias</a>
                 <a href="<?= $rutaBase ?>pages/public/faq.php">Preguntas frecuentes</a>
                 <a href="<?= $rutaBase ?>pages/public/aviso.php">Aviso de privacidad</a>
             </div>

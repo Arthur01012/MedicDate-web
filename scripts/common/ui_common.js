@@ -99,6 +99,25 @@
     }
   }
 
+  const FALLBACK_LATERAL_ADMIN = `
+    <aside class="lat">
+      <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
+      <a data-nav="panel" href="./panel.html">Panel general</a>
+      <a data-nav="usuarios" href="./usuarios.html">Usuarios del personal</a>
+      <div class="tit">Contenido del portal</div>
+      <a data-nav="hero" href="./hero.php">Imágenes del hero</a>
+      <a data-nav="servicios" href="#servicios">Servicios</a>
+      <a data-nav="especialidades" href="./especialidades.php">Especialidades</a>
+      <a data-nav="medicos" href="#medicos">Médicos</a>
+      <a data-nav="resenas" href="./resenas.php">Reseñas</a>
+      <a data-nav="faq" href="./faq.php">Preguntas frecuentes</a>
+      <a data-nav="consejos" href="./consejos.html">Consejos y noticias</a>
+      <a data-nav="centro" href="#centro">Datos del centro</a>
+      <a data-nav="aviso" href="./aviso.php">Aviso de privacidad</a>
+      <div class="tit">Cuenta</div>
+      <a data-nav="cuenta" href="./cuenta.html">Mi cuenta</a>
+    </aside>`;
+
   const FALLBACK_LATERAL_ASISTENTE = `
     <aside class="lat">
       <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
@@ -184,7 +203,7 @@
     const perfilApi = global.MedicDateApi.obtenerPerfilCargado() || {};
     const nombre = perfilApi.nombre || (sesion && sesion.nombre) || 'Usuario';
     const idUsuario = perfilApi.id_usuario || (sesion && sesion.id_usuario) || '—';
-    const rolTexto = rol === 'medico' ? 'Médico' : 'Asistente';
+    const rolTexto = rol === 'administrador' ? 'Administrador' : (rol === 'medico' ? 'Médico' : 'Asistente');
 
     modal.innerHTML = `
       <div class="mc">
@@ -212,15 +231,19 @@
     }
 
     const slotLateral = document.getElementById('slotLateral');
+    const esAdmin = rol === 'administrador';
     const esDoctor = rol === 'medico';
-    const rutaLateral = esDoctor
-      ? '../../../ui/lateral_panel_doctor.html'
-      : '../../../ui/lateral_panel_asistente.html';
+    const rutaLateral = esAdmin
+      ? '../../../ui/lateral_panel_admin.html'
+      : (esDoctor ? '../../../ui/lateral_panel_doctor.html' : '../../../ui/lateral_panel_asistente.html');
+    const fallbackLateral = esAdmin
+      ? FALLBACK_LATERAL_ADMIN
+      : (esDoctor ? FALLBACK_LATERAL_DOCTOR : FALLBACK_LATERAL_ASISTENTE);
 
     await cargarFragmento(
       rutaLateral,
       slotLateral,
-      esDoctor ? FALLBACK_LATERAL_DOCTOR : FALLBACK_LATERAL_ASISTENTE
+      fallbackLateral
     );
 
     if (slotLateral && navActivo) {
@@ -228,7 +251,7 @@
       if (enlaceActivo) enlaceActivo.classList.add('on');
     }
 
-    if (slotLateral) {
+    if (slotLateral && !esAdmin) {
       const linkCuenta = slotLateral.querySelector('[data-nav="cuenta"]');
       if (linkCuenta) {
         function manejarClickMiCuenta(e) {
@@ -239,7 +262,7 @@
       }
     }
 
-    const etiquetaRol = esDoctor ? 'Médico' : 'Asistente';
+    const etiquetaRol = esAdmin ? 'Administrador' : (esDoctor ? 'Médico' : 'Asistente');
     const av = document.getElementById('topbarAvatar');
     const nom = document.getElementById('topbarUsuario');
     if (sesion && sesion.nombre) {
