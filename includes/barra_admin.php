@@ -11,6 +11,6 @@ $iniciales     = strtoupper(mb_substr($partes[0], 0, 1) . (isset($partes[1]) ? m
             <span><?= htmlspecialchars($nombreUsuario) ?> · Administrador</span>
         </a>
         <a class="btn btn-o btn-s" href="../../../index.php">Ver portal</a>
-        <a class="btn btn-o btn-s" href="../../../logout.php">Cerrar sesión</a>
+        <a class="btn btn-o btn-s" href="../../public/logout.php">Cerrar sesión</a>
     </div>
 </div>

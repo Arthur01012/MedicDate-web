@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../web/apis/medicdate/config/conexion.php';
+require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
@@ -20,12 +20,13 @@ if ($aviso && trim($aviso['texto']) !== '') {
     $parrafos = preg_split('/(?:\r?\n){2,}/', trim($aviso['texto']));
 }
 
-$title  = 'Aviso de privacidad | MedicDate';
-$pagina = 'aviso';
-require __DIR__ . '/includes/head.php';
+$title    = 'Aviso de privacidad | MedicDate';
+$pagina   = 'aviso';
+$rutaBase = '../../';
+require __DIR__ . '/../../includes/head.php';
 ?>
-<link href="styles/faq_aviso.css" rel="stylesheet">
-<?php require __DIR__ . '/includes/header.php'; ?>
+<link href="../../styles/faq_aviso.css" rel="stylesheet">
+<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 
@@ -51,4 +52,4 @@ require __DIR__ . '/includes/head.php';
 
 </main>
 
-<?php require __DIR__ . '/includes/pie_esp.php'; ?>
+<?php require __DIR__ . '/../../includes/pie_esp.php'; ?>

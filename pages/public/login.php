@@ -1,8 +1,9 @@
 <?php
-$title  = 'Acceso del personal | MedicDate';
-$pagina = 'login';
-require __DIR__ . '/includes/head.php';
-require __DIR__ . '/includes/header.php';
+$title    = 'Acceso del personal | MedicDate';
+$pagina   = 'login';
+$rutaBase = '../../';
+require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
 
 <main class="flex-grow-1 d-flex">
@@ -68,7 +69,7 @@ require __DIR__ . '/includes/header.php';
                     </div>
                     <div class="d-flex flex-column gap-1">
                         <button class="btn btn-primary btn-grande" type="submit">Entrar</button>
-                        <a class="btn btn-link btn-grande" style="color: var(--texto-suave); height: 48px" href="index.php">&larr; Volver al portal</a>
+                        <a class="btn btn-link btn-grande" style="color: var(--texto-suave); height: 48px" href="../../index.php">&larr; Volver al portal</a>
                     </div>
                 </form>
             </div>
@@ -77,8 +78,8 @@ require __DIR__ . '/includes/header.php';
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="service/api_config.js"></script>
-<script src="service/auth_service.js"></script>
-<script src="scripts/auth/login.js"></script>
+<script src="../../service/api_config.js"></script>
+<script src="../../service/auth_service.js"></script>
+<script src="../../scripts/auth/login.js"></script>
 </body>
 </html>
