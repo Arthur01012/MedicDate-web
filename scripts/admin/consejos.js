@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista privada: Consejos y noticias (Administrador)
- * Archivo HTML: pages/private/admin/consejos.html
+ * Vista PHP: pages/private/admin/consejos.php
  */
 (function inicializarAdminConsejos() {
   'use strict';

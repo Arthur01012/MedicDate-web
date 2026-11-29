@@ -1,32 +1,31 @@
 <?php
-require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
+require_once __DIR__ . '/../../includes/cliente_api.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-$conexion = conectarBD();
-$aviso = $conexion
-    ->query("SELECT texto, fecha_actualizacion FROM aviso_legal WHERE id_aviso = 1")
-    ->fetch_assoc();
-$conexion->close();
+$respAviso = consumirEndpointApi('portal/aviso.php', 'GET');
+$aviso = ($respAviso['ok'] && is_array($respAviso['datos']['aviso'] ?? null))
+    ? $respAviso['datos']['aviso']
+    : null;
 
 // Los párrafos se separan con una línea en blanco
 $parrafos = [];
-if ($aviso && trim($aviso['texto']) !== '') {
-    $parrafos = preg_split('/(?:\r?\n){2,}/', trim($aviso['texto']));
+if ($aviso && trim((string) ($aviso['texto'] ?? '')) !== '') {
+    $parrafos = preg_split('/(?:\r?\n){2,}/', trim((string) $aviso['texto']));
 }
 
-$title    = 'Aviso de privacidad | MedicDate';
-$pagina   = 'aviso';
-$rutaBase = '../../';
+$title        = 'Aviso de privacidad | MedicDate';
+$pagina       = 'aviso';
+$rutaBase     = '../../';
+$estilosExtra = ['styles/faq_aviso.css'];
 require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
-<link href="../../styles/faq_aviso.css" rel="stylesheet">
-<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 

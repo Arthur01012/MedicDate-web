@@ -1,10 +1,10 @@
 <?php
-require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
+require_once __DIR__ . '/../../includes/cliente_api.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
@@ -47,66 +47,36 @@ function textoDias(array $dias)
 }
 
 $id = (int) ($_GET['id'] ?? 0);
-$conexion = conectarBD();
-
-// Especialidad (debe existir y estar activa)
-$sql = $conexion->prepare("SELECT id_especialidad, nombre, resumen, descripcion FROM especialidad WHERE id_especialidad = ? AND activo = 1");
-$sql->bind_param('i', $id);
-$sql->execute();
-$esp = $sql->get_result()->fetch_assoc();
-
-$medicos  = [];
+$esp = null;
+$medicos = [];
 $horarios = [];
 
-if ($esp) {
-    // Médicos activos y publicados que atienden esta especialidad
-    $sql = $conexion->prepare(
-        "SELECT d.id_empleado, p.nombres, p.apellido_paterno, p.apellido_materno, d.descripcion_publica
-        FROM doctor_especialidad de
-        JOIN doctor d   ON d.id_empleado = de.id_empleado AND d.publicado = 1
-        JOIN empleado em ON em.id_empleado = d.id_empleado AND em.estado = 'activo'
-        JOIN persona p  ON p.id_persona = em.id_persona
-        WHERE de.id_especialidad = ?
-        ORDER BY p.apellido_paterno, p.nombres"
-    );
-    $sql->bind_param('i', $id);
-    $sql->execute();
-    $medicos = $sql->get_result()->fetch_all(MYSQLI_ASSOC);
-
-    // Horarios vigentes de esos médicos
-    if (count($medicos) > 0) {
-        $ids = implode(',', array_map('intval', array_column($medicos, 'id_empleado')));
-        $resultado = $conexion->query(
-            "SELECT id_empleado, dia_semana,
-                    TIME_FORMAT(hora_inicio, '%H:%i') AS hora_inicio,
-                    TIME_FORMAT(hora_fin, '%H:%i') AS hora_fin
-            FROM horario_atencion
-            WHERE activo = 1
-              AND vigencia_desde <= CURDATE()
-              AND (vigencia_hasta IS NULL OR vigencia_hasta >= CURDATE())
-              AND id_empleado IN ($ids)
-            ORDER BY id_empleado, hora_inicio, dia_semana"
-        );
-        // $horarios[id_empleado]["09:00|17:00"] = [1,2,3,4,5]
-        foreach ($resultado->fetch_all(MYSQLI_ASSOC) as $fila) {
-            $clave = $fila['hora_inicio'] . '|' . $fila['hora_fin'];
-            $horarios[(int) $fila['id_empleado']][$clave][] = (int) $fila['dia_semana'];
+if ($id > 0) {
+    $respDetalle = consumirEndpointApi('portal/especialidades.php', 'GET', [
+        'modo' => 'publico',
+        'id_especialidad' => $id,
+    ]);
+    if ($respDetalle['ok']) {
+        $esp = is_array($respDetalle['datos']['especialidad'] ?? null) ? $respDetalle['datos']['especialidad'] : null;
+        $medicos = is_array($respDetalle['datos']['medicos'] ?? null) ? $respDetalle['datos']['medicos'] : [];
+        $horariosRaw = is_array($respDetalle['datos']['horarios'] ?? null) ? $respDetalle['datos']['horarios'] : [];
+        foreach ($horariosRaw as $idEmp => $grupos) {
+            $horarios[(int) $idEmp] = $grupos;
         }
     }
 }
-$conexion->close();
 
 if (!$esp) {
     http_response_code(404);
 }
 
-$title    = ($esp ? $esp['nombre'] : 'Especialidad no encontrada') . ' | MedicDate';
-$pagina   = 'especialidades';
-$rutaBase = '../../';
+$title        = ($esp ? $esp['nombre'] : 'Especialidad no encontrada') . ' | MedicDate';
+$pagina       = 'especialidades';
+$rutaBase     = '../../';
+$estilosExtra = ['styles/especialidades.css'];
 require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
-<link href="../../styles/especialidades.css" rel="stylesheet">
-<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 

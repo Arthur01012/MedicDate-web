@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista: Resumen del médico
- * Archivo HTML: pages/private/doctor/resumen.html
+ * Vista PHP: pages/private/doctor/resumen.php
  */
 (function inicializarDoctorResumen() {
   'use strict';

@@ -1,4 +1,15 @@
 <?php
+require_once __DIR__ . '/../../includes/sesion.php';
+
+// Si existe una cookie/sesión persistente válida, revalidar contra la API y redirigir sin pedir credenciales
+if (($_GET['cerrada'] ?? '') !== '1') {
+    $sesionActiva = sincronizarSesionConApi(true);
+    if ($sesionActiva !== null && !empty($sesionActiva['rol'])) {
+        header('Location: ' . rutaPanelPorRolWeb((string) $sesionActiva['rol'], '../../'), true, 303);
+        exit;
+    }
+}
+
 $title    = 'Acceso del personal | MedicDate';
 $pagina   = 'login';
 $rutaBase = '../../';

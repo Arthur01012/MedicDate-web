@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista: Pacientes del asistente (SOLO LECTURA)
- * Archivo HTML: pages/private/asistente/pacientes.html
+ * Vista PHP: pages/private/asistente/pacientes.php
  */
 (function inicializarAsistentePacientes() {
   'use strict';

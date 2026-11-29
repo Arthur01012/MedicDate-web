@@ -12,12 +12,13 @@
   let filtroActual = 'Todos';
 
   function esc(valor) {
-    return String(valor ?? '').replace(/[&<>"]/g, function reemplazar(ch) {
+    return String(valor ?? '').replace(/[&<>"']/g, function reemplazar(ch) {
       return {
         '&': '&amp;',
         '<': '&lt;',
         '>': '&gt;',
-        '"': '&quot;'
+        '"': '&quot;',
+        "'": '&#39;'
       }[ch];
     });
   }

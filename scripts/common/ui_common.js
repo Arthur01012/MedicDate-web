@@ -11,7 +11,8 @@
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
-    '"': '&quot;'
+    '"': '&quot;',
+    "'": '&#39;'
   };
 
   function reemplazarCaracterHtml(ch) {
@@ -19,7 +20,7 @@
   }
 
   function esc(valor) {
-    return String(valor ?? '').replace(/[&<>"]/g, reemplazarCaracterHtml);
+    return String(valor ?? '').replace(/[&<>"']/g, reemplazarCaracterHtml);
   }
 
   function iniciales(nombre) {
@@ -102,27 +103,26 @@
   const FALLBACK_LATERAL_ADMIN = `
     <aside class="lat">
       <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
-      <a data-nav="panel" href="./panel.html">Panel general</a>
-      <a data-nav="usuarios" href="./usuarios.html">Usuarios del personal</a>
+      <a data-nav="panel" href="./panel.php">Panel general</a>
       <div class="tit">Contenido del portal</div>
       <a data-nav="hero" href="./hero.php">Imágenes del hero</a>
-      <a data-nav="servicios" href="#servicios">Servicios</a>
+      <a data-nav="servicios" href="../../../index.php#servicios">Servicios</a>
       <a data-nav="especialidades" href="./especialidades.php">Especialidades</a>
-      <a data-nav="medicos" href="#medicos">Médicos</a>
+      <a data-nav="medicos" href="../../../index.php#medicos">Médicos</a>
       <a data-nav="resenas" href="./resenas.php">Reseñas</a>
       <a data-nav="faq" href="./faq.php">Preguntas frecuentes</a>
-      <a data-nav="consejos" href="./consejos.html">Consejos y noticias</a>
-      <a data-nav="centro" href="#centro">Datos del centro</a>
+      <a data-nav="consejos" href="./consejos.php">Consejos y noticias</a>
+      <a data-nav="centro" href="../../../index.php#ubicacion">Datos del centro</a>
       <a data-nav="aviso" href="./aviso.php">Aviso de privacidad</a>
       <div class="tit">Cuenta</div>
-      <a data-nav="cuenta" href="./cuenta.html">Mi cuenta</a>
+      <a data-nav="cuenta" href="./cuenta.php">Mi cuenta</a>
     </aside>`;
 
   const FALLBACK_LATERAL_ASISTENTE = `
     <aside class="lat">
       <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
-      <a data-nav="agenda" href="./agenda_general.html">Agenda general</a>
-      <a data-nav="pacientes" href="./pacientes.html">Pacientes</a>
+      <a data-nav="agenda" href="./agenda_general.php">Agenda general</a>
+      <a data-nav="pacientes" href="./pacientes.php">Pacientes</a>
       <div class="tit">Cuenta</div>
       <a data-nav="cuenta" href="#cuenta">Mi cuenta</a>
     </aside>`;
@@ -130,9 +130,9 @@
   const FALLBACK_LATERAL_DOCTOR = `
     <aside class="lat">
       <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
-      <a data-nav="resumen" href="./resumen.html">Resumen</a>
-      <a data-nav="agenda" href="./mi_agenda.html">Mi agenda</a>
-      <a data-nav="pacientes" href="./mis_pasientes.html">Mis pacientes</a>
+      <a data-nav="resumen" href="./resumen.php">Resumen</a>
+      <a data-nav="agenda" href="./mi_agenda.php">Mi agenda</a>
+      <a data-nav="pacientes" href="./mis_pasientes.php">Mis pacientes</a>
       <div class="tit">Cuenta</div>
       <a data-nav="cuenta" href="#cuenta">Mi cuenta</a>
     </aside>`;
@@ -224,7 +224,8 @@
   }
 
   async function inicializarLayoutPrivado({ rol, navActivo }) {
-    const sesion = global.MedicDateApi.obtenerSesion(rol);
+    // Sincronizar con la cookie persistente y auth/sesion.php para actualizar estado y validar acceso
+    const sesion = await global.MedicDateApi.sincronizarSesion(rol);
     if (!sesion) {
       global.location.replace('../../public/login.php');
       return null;
@@ -315,11 +316,14 @@
   function manejarErrorApi(error, mensajePorDefecto) {
     const codigo = error && error.codigo ? String(error.codigo) : '';
     const status = error && error.status ? Number(error.status) : 0;
+    const codigosBloqueo = ['CUENTA_INACTIVA', 'EMPLEADO_INACTIVO', 'ROL_NO_AUTORIZADO'];
     const esErrorSesion = status === 401 ||
+      (status === 403 && codigosBloqueo.includes(codigo)) ||
       codigo === 'SESION_INVALIDA' ||
       codigo === 'SESION_REQUERIDA' ||
       codigo === 'AUTENTICACION_REQUERIDA' ||
-      codigo === 'USUARIO_NO_ENCONTRADO';
+      codigo === 'USUARIO_NO_ENCONTRADO' ||
+      codigosBloqueo.includes(codigo);
 
     if (esErrorSesion) {
       toast((error && error.message) || 'Tu sesión expiró. Inicia sesión nuevamente.');

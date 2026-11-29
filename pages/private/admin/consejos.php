@@ -1,3 +1,7 @@
+<?php
+$rolesPermitidos = ['administrador'];
+require __DIR__ . '/../../../includes/guardia.php';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,7 +18,7 @@
       <div class="bar">
         <h1>Consejos y noticias</h1>
         <div class="u">
-          <a style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit" href="./cuenta.html">
+          <a style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit" href="./cuenta.php">
             <span class="av" id="topbarAvatar">AD</span>
             <span id="topbarUsuario">Administrador</span>
           </a>

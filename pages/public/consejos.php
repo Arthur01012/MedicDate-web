@@ -1,11 +1,11 @@
 <?php
-$title    = 'Consejos de salud y noticias | MedicDate';
-$pagina   = 'consejos';
-$rutaBase = '../../';
+$title        = 'Consejos de salud y noticias | MedicDate';
+$pagina       = 'consejos';
+$rutaBase     = '../../';
+$estilosExtra = ['styles/consejos.css'];
 require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
-<link href="../../styles/consejos.css" rel="stylesheet">
-<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
     <section class="consejos-banda">

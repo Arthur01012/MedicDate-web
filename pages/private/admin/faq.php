@@ -1,15 +1,15 @@
 <?php
+$rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-require __DIR__ . '/../../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-$conexion   = conectarBD();
+$tokenApi   = obtenerTokenSesionWeb();
 $error      = '';
 $abrirModal = false;
 $enviado    = null;
@@ -17,11 +17,13 @@ $enviado    = null;
 // ---------- Guardar (agregar o editar) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     $id        = (int) ($_POST['id_pregunta'] ?? 0);
-    $pregunta  = trim($_POST['pregunta'] ?? '');
-    $respuesta = trim(str_replace("\r\n", "\n", $_POST['respuesta'] ?? ''));
-    $ordenTxt  = trim($_POST['orden'] ?? '');
+    $pregunta  = trim((string) ($_POST['pregunta'] ?? ''));
+    $respuesta = trim(str_replace("\r\n", "\n", (string) ($_POST['respuesta'] ?? '')));
+    $ordenTxt  = trim((string) ($_POST['orden'] ?? ''));
 
-    if ($pregunta === '' || $respuesta === '') {
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } elseif ($pregunta === '' || $respuesta === '') {
         $error = 'Completa la pregunta y la respuesta.';
     } elseif (mb_strlen($pregunta) > 200) {
         $error = 'La pregunta puede tener máximo 200 caracteres.';
@@ -30,33 +32,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     }
 
     if ($error === '') {
-        if ($ordenTxt === '') {
-            if ($id > 0) {
-                // Al editar sin escribir orden, se conserva el que ya tenía
-                $sql = $conexion->prepare("SELECT orden FROM pregunta_frecuente WHERE id_pregunta_frecuente = ?");
-                $sql->bind_param('i', $id);
-                $sql->execute();
-                $actual = $sql->get_result()->fetch_assoc();
-                $orden  = (int) ($actual['orden'] ?? 0);
-            } else {
-                // Al agregar sin escribir orden, va al final
-                $maximo = $conexion->query("SELECT COALESCE(MAX(orden), 0) AS maximo FROM pregunta_frecuente WHERE activo = 1")->fetch_assoc();
-                $orden  = min(65535, (int) $maximo['maximo'] + 1);
-            }
-        } else {
-            $orden = (int) $ordenTxt;
-        }
+        $resp = consumirEndpointApi('portal/faq.php', 'POST', [], [
+            'accion'      => 'guardar',
+            'id_pregunta' => $id,
+            'pregunta'    => $pregunta,
+            'respuesta'   => $respuesta,
+            'orden'       => $ordenTxt,
+        ], $tokenApi);
 
-        if ($id > 0) {
-            $sql = $conexion->prepare("UPDATE pregunta_frecuente SET pregunta = ?, respuesta = ?, orden = ? WHERE id_pregunta_frecuente = ?");
-            $sql->bind_param('ssii', $pregunta, $respuesta, $orden, $id);
-        } else {
-            $sql = $conexion->prepare("INSERT INTO pregunta_frecuente (pregunta, respuesta, orden, activo) VALUES (?, ?, ?, 1)");
-            $sql->bind_param('ssi', $pregunta, $respuesta, $orden);
+        if ($resp['ok']) {
+            header('Location: faq.php?ok=guardado', true, 303);
+            exit;
         }
-        $sql->execute();
-        header('Location: faq.php?ok=guardado');
-        exit;
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la pregunta.';
     }
 
     $abrirModal = true;
@@ -70,38 +58,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
 
 // ---------- Eliminar (baja lógica: activo = 0) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
-    $id  = (int) ($_POST['id_pregunta'] ?? 0);
-    $sql = $conexion->prepare("UPDATE pregunta_frecuente SET activo = 0 WHERE id_pregunta_frecuente = ?");
-    $sql->bind_param('i', $id);
-    $sql->execute();
-    header('Location: faq.php?ok=eliminado');
-    exit;
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $id = (int) ($_POST['id_pregunta'] ?? 0);
+        $resp = consumirEndpointApi('portal/faq.php', 'POST', [], [
+            'accion'      => 'eliminar',
+            'id_pregunta' => $id,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: faq.php?ok=eliminado', true, 303);
+            exit;
+        }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo eliminar la pregunta.';
+    }
 }
 
 // ---------- Datos de la pantalla ----------
-$preguntas = $conexion
-    ->query("SELECT id_pregunta_frecuente, pregunta, respuesta FROM pregunta_frecuente WHERE activo = 1 ORDER BY orden ASC, id_pregunta_frecuente ASC")
-    ->fetch_all(MYSQLI_ASSOC);
+$respLista = consumirEndpointApi('portal/faq.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
+$preguntas = ($respLista['ok'] && is_array($respLista['datos']['preguntas'] ?? null))
+    ? $respLista['datos']['preguntas']
+    : [];
 
 $editar = null;
 if (isset($_GET['editar'])) {
-    $sql      = $conexion->prepare("SELECT id_pregunta_frecuente AS id_pregunta, pregunta, respuesta, orden FROM pregunta_frecuente WHERE id_pregunta_frecuente = ? AND activo = 1");
     $idEditar = (int) $_GET['editar'];
-    $sql->bind_param('i', $idEditar);
-    $sql->execute();
-    $editar = $sql->get_result()->fetch_assoc();
+    if ($idEditar > 0) {
+        $respEd = consumirEndpointApi('portal/faq.php', 'GET', [
+            'modo'        => 'admin',
+            'id_pregunta' => $idEditar,
+        ], null, $tokenApi);
+        if ($respEd['ok'] && is_array($respEd['datos']['pregunta'] ?? null)) {
+            $editar = $respEd['datos']['pregunta'];
+        }
+    }
 }
 
 $eliminar = null;
 if (isset($_GET['eliminar'])) {
-    $sql        = $conexion->prepare("SELECT id_pregunta_frecuente AS id_pregunta, pregunta FROM pregunta_frecuente WHERE id_pregunta_frecuente = ? AND activo = 1");
     $idEliminar = (int) $_GET['eliminar'];
-    $sql->bind_param('i', $idEliminar);
-    $sql->execute();
-    $eliminar = $sql->get_result()->fetch_assoc();
+    if ($idEliminar > 0) {
+        $respEl = consumirEndpointApi('portal/faq.php', 'GET', [
+            'modo'        => 'admin',
+            'id_pregunta' => $idEliminar,
+        ], null, $tokenApi);
+        if ($respEl['ok'] && is_array($respEl['datos']['pregunta'] ?? null)) {
+            $eliminar = $respEl['datos']['pregunta'];
+        }
+    }
 }
-
-$conexion->close();
 
 $activo = 'faq';
 $titulo = 'Preguntas frecuentes';
@@ -117,6 +123,7 @@ $form = $enviado ?? $editar ?? [
     'orden'       => '',
 ];
 $total = count($preguntas);
+$csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -135,6 +142,10 @@ $total = count($preguntas);
 
             <?php if ($aviso !== ''): ?>
                 <div class="panel" style="background:#CDE9D6;color:#0B3D22"><?= e($aviso) ?></div>
+            <?php endif; ?>
+
+            <?php if ($error !== '' && !$abrirModal): ?>
+                <div class="panel" style="background:#F6D5D2;color:#5F130E"><?= e($error) ?></div>
             <?php endif; ?>
 
             <div class="panel">
@@ -156,7 +167,7 @@ $total = count($preguntas);
                             <?php foreach ($preguntas as $fila): ?>
                                 <tr>
                                     <td><?= e($fila['pregunta']) ?></td>
-                                    <td><?= e(mb_strimwidth($fila['respuesta'], 0, 110, '…')) ?></td>
+                                    <td><?= e(mb_strimwidth((string) $fila['respuesta'], 0, 110, '…')) ?></td>
                                     <td class="acc">
                                         <a class="btn btn-o btn-s" href="faq.php?editar=<?= (int) $fila['id_pregunta_frecuente'] ?>#modalPregunta">Editar</a>
                                         <a class="btn btn-r btn-s" href="faq.php?eliminar=<?= (int) $fila['id_pregunta_frecuente'] ?>#modalEliminar">Eliminar</a>
@@ -183,6 +194,7 @@ $total = count($preguntas);
             <?php endif; ?>
 
             <form method="post" action="faq.php">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="accion" value="guardar">
                 <input type="hidden" name="id_pregunta" value="<?= (int) $form['id_pregunta'] ?>">
 
@@ -217,6 +229,7 @@ $total = count($preguntas);
                     Dejará de mostrarse en el portal.
                 </p>
                 <form method="post" action="faq.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="id_pregunta" value="<?= (int) $eliminar['id_pregunta'] ?>">
                     <div class="pie">

@@ -1,27 +1,26 @@
 <?php
-require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
+require_once __DIR__ . '/../../includes/cliente_api.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-// Solo se muestran las especialidades activas
-$conexion = conectarBD();
-$especialidades = $conexion
-    ->query("SELECT id_especialidad, nombre, resumen FROM especialidad WHERE activo = 1 ORDER BY nombre ASC")
-    ->fetch_all(MYSQLI_ASSOC);
-$conexion->close();
+// Solo se muestran las especialidades activas desde el endpoint
+$respEsp = consumirEndpointApi('portal/especialidades.php', 'GET', ['modo' => 'publico']);
+$especialidades = ($respEsp['ok'] && is_array($respEsp['datos']['especialidades'] ?? null))
+    ? $respEsp['datos']['especialidades']
+    : [];
 
-$title    = 'Especialidades | MedicDate';
-$pagina   = 'especialidades';
-$rutaBase = '../../';
+$title        = 'Especialidades | MedicDate';
+$pagina       = 'especialidades';
+$rutaBase     = '../../';
+$estilosExtra = ['styles/especialidades.css'];
 require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
-<link href="../../styles/especialidades.css" rel="stylesheet">
-<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 
