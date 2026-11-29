@@ -1,3 +1,13 @@
+<?php
+$rolesPermitidos = ['administrador'];
+require __DIR__ . '/../../../includes/guardia.php';
+
+$activo = 'cuenta';
+$titulo = 'Mi cuenta';
+$nombreCuenta = (string) ($_SESSION['nombre'] ?? 'Administrador');
+$correoCuenta = (string) ($_SESSION['correo'] ?? '');
+$csrf = tokenCsrf();
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,37 +18,15 @@
 </head>
 <body>
   <div class="priv">
-    <aside class="lat">
-      <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
-      <a data-nav="panel" href="./panel.html">Panel general</a>
-      <a data-nav="usuarios" href="./usuarios.html">Usuarios del personal</a>
-      <div class="tit">Contenido del portal</div>
-      <a data-nav="hero" href="./hero.php">Imágenes del hero</a>
-      <a data-nav="servicios" href="#servicios">Servicios</a>
-      <a data-nav="especialidades" href="./especialidades.php">Especialidades</a>
-      <a data-nav="medicos" href="#medicos">Médicos</a>
-      <a data-nav="resenas" href="./resenas.php">Reseñas</a>
-      <a data-nav="faq" href="./faq.php">Preguntas frecuentes</a>
-      <a data-nav="consejos" href="./consejos.html">Consejos y noticias</a>
-      <a data-nav="centro" href="#centro">Datos del centro</a>
-      <a data-nav="aviso" href="./aviso.php">Aviso de privacidad</a>
-    </aside>
+    <?php require __DIR__ . '/../../../includes/menu_admin.php'; ?>
 
     <div class="pc">
-      <div class="bar">
-        <h1>Mi cuenta</h1>
-        <div class="u">
-          <span class="av" id="topbarAvatar">AD</span>
-          <span id="topbarUsuario">Administrador del sistema · Administrador</span>
-          <a class="btn btn-o btn-s" href="../../../index.php">Ver portal</a>
-          <button type="button" class="btn btn-o btn-s" id="btnCerrarSesion">Cerrar sesión</button>
-        </div>
-      </div>
+      <?php require __DIR__ . '/../../../includes/barra_admin.php'; ?>
 
       <div class="panel">
         <div class="kv">
-          <b>Nombre</b><span>Administrador del sistema</span>
-          <b>Correo</b><span>admin@centromedico.com</span>
+          <b>Nombre</b><span><?= escaparHtml($nombreCuenta) ?></span>
+          <b>Correo</b><span><?= escaparHtml($correoCuenta) ?></span>
           <b>Perfil</b><span>Administrador</span>
         </div>
       </div>
@@ -46,6 +34,7 @@
       <div class="panel">
         <h3 style="font-size:18px;margin-bottom:16px">Cambiar contraseña</h3>
         <form id="formClave" novalidate>
+          <input type="hidden" name="csrf_token" value="<?= escaparHtml($csrf) ?>">
           <div class="campo">
             <label for="claveActual">Contraseña actual</label>
             <input id="claveActual" type="password" autocomplete="current-password">
@@ -66,6 +55,7 @@
         <h3 style="font-size:18px;margin-bottom:16px">Pregunta secreta</h3>
         <p style="margin:0 0 16px;color:var(--suave)">Se usa para recuperar tu acceso si olvidas tu contraseña. Para cambiarla, confirma tu contraseña actual.</p>
         <form id="formPregunta" novalidate>
+          <input type="hidden" name="csrf_token" value="<?= escaparHtml($csrf) ?>">
           <div class="campo">
             <label for="claveActualPregunta">Contraseña actual</label>
             <input id="claveActualPregunta" type="password" autocomplete="current-password">

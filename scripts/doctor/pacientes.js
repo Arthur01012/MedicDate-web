@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista: Mis pacientes del médico
- * Archivo HTML: pages/private/doctor/mis_pasientes.html
+ * Vista PHP: pages/private/doctor/mis_pasientes.php
  */
 (function inicializarDoctorPacientes() {
   'use strict';

@@ -1,8 +1,8 @@
 /**
  * Configuración centralizada de APIs web conectada directamente a:
  *   https://medicdate.innego.net/web/apis/medicdate
- * Sin credenciales almacenadas en el cliente; toda la información del perfil,
- * agenda y pacientes proviene en tiempo real de la API y la base de datos.
+ * Autenticación estricta mediante Authorization: Bearer <token> y sincronización
+ * de sesión persistente en cookie first-party a través de sesion_bridge.php.
  */
 (function (global) {
   'use strict';
@@ -16,15 +16,18 @@
     if (global.MEDICDATE_API_BASE) {
       return String(global.MEDICDATE_API_BASE).replace(/\/+$/, '');
     }
-    try {
-      const guardada = localStorage.getItem('medicdate_api_base');
-      if (guardada && guardada.trim() !== '') {
-        return guardada.trim().replace(/\/+$/, '');
-      }
-    } catch (_) {
-      // Ignorar
-    }
     return DEFAULT_API_BASE;
+  }
+
+  function obtenerRutaBridge() {
+    const ruta = String((global.location && global.location.pathname) || '').replace(/\\/g, '/');
+    if (ruta.includes('/pages/private/')) {
+      return '../../public/sesion_bridge.php';
+    }
+    if (ruta.includes('/pages/public/')) {
+      return './sesion_bridge.php';
+    }
+    return 'pages/public/sesion_bridge.php';
   }
 
   function normalizarSesion(datos) {
@@ -48,7 +51,11 @@
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
-    if (!Number.isInteger(idUsuario) || idUsuario <= 0 || !rol) {
+    const tokenCrudo = origenUsuario.token || origenSesion.token || datos.token || '';
+    const token = typeof tokenCrudo === 'string' ? tokenCrudo.trim() : '';
+
+    // Token obligatorio para cualquier sesión válida
+    if (!Number.isInteger(idUsuario) || idUsuario <= 0 || !rol || token === '') {
       return null;
     }
 
@@ -57,15 +64,40 @@
       ? Number(idEmpleadoRaw)
       : null;
 
+    const rolesOrigen = Array.isArray(origenUsuario.roles)
+      ? origenUsuario.roles
+      : (Array.isArray(datos.roles) ? datos.roles : []);
+    const rolesNormalizados = rolesOrigen
+      .map(function (r) {
+        return String(r || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      })
+      .filter(Boolean);
+    if (rol && !rolesNormalizados.includes(rol)) {
+      rolesNormalizados.unshift(rol);
+    }
+
     return {
       id_usuario: idUsuario,
       id_empleado: Number.isInteger(idEmpleado) && idEmpleado > 0 ? idEmpleado : null,
       id_sesion: origenUsuario.id_sesion || origenSesion.id_sesion || datos.id_sesion || null,
-      token: origenUsuario.token || origenSesion.token || datos.token || null,
+      token,
+      fecha_expiracion: origenSesion.fecha_expiracion || datos.fecha_expiracion || '',
       nombre: String(origenUsuario.nombre ?? datos.nombre ?? '').trim(),
       correo: String(origenUsuario.correo ?? datos.correo ?? '').trim().toLowerCase(),
-      rol
+      rol,
+      roles: rolesNormalizados
     };
+  }
+
+  function validarRolSesion(sesion, rolEsperado) {
+    if (!sesion) return false;
+    if (!rolEsperado) return true;
+    const rolRequerido = String(rolEsperado).trim().toLowerCase();
+    const listaRoles = Array.isArray(sesion.roles) && sesion.roles.length > 0
+      ? sesion.roles
+      : [sesion.rol];
+    return listaRoles.includes(rolRequerido) ||
+      (rolRequerido === 'asistente' && listaRoles.includes('administrador'));
   }
 
   function guardarSesion(datos) {
@@ -86,6 +118,7 @@
 
     try {
       localStorage.removeItem(CLAVE_SESION);
+      localStorage.removeItem('medicdate_api_base');
     } catch (_) {
       // Ignorar si localStorage no está disponible
     }
@@ -102,20 +135,11 @@
   }
 
   function obtenerSesion(rolEsperado) {
-    // Leer sesión activa desde sessionStorage o localStorage si existe
     let raw = null;
     try {
       raw = sessionStorage.getItem(CLAVE_SESION);
     } catch (_) {
       raw = null;
-    }
-
-    if (!raw) {
-      try {
-        raw = localStorage.getItem(CLAVE_SESION);
-      } catch (_) {
-        raw = null;
-      }
     }
 
     if (!raw) {
@@ -130,20 +154,39 @@
     }
 
     const sesion = normalizarSesion(parsed);
-    if (!sesion) {
+    if (!sesion || !validarRolSesion(sesion, rolEsperado)) {
       return null;
     }
 
-    if (rolEsperado) {
-      const rolRequerido = String(rolEsperado).trim().toLowerCase();
-      const rolValido = sesion.rol === rolRequerido ||
-        (rolRequerido === 'asistente' && sesion.rol === 'administrador');
-      if (!rolValido) {
+    return sesion;
+  }
+
+  async function sincronizarSesion(rolEsperado) {
+    try {
+      const resp = await fetch(obtenerRutaBridge() + '?accion=estado', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      });
+
+      const texto = await resp.text();
+      const json = texto ? JSON.parse(texto) : null;
+
+      if (!resp.ok || !json || json.exito === false || !json.activa) {
+        limpiarSesion();
         return null;
       }
-    }
 
-    return sesion;
+      const sesionActualizada = guardarSesion(json);
+      if (!validarRolSesion(sesionActualizada, rolEsperado)) {
+        return null;
+      }
+      return sesionActualizada;
+    } catch (_) {
+      // Fallback solo si ya existe una sesión válida en sessionStorage y hubo error de red temporal
+      return obtenerSesion(rolEsperado);
+    }
   }
 
   function registrarPerfilCargado(datosPerfil) {
@@ -165,14 +208,30 @@
     }
     try {
       localStorage.removeItem(CLAVE_SESION);
+      localStorage.removeItem('medicdate_api_base');
     } catch (_) {
       // Ignorar
     }
   }
 
-  function cerrarSesion(rutaLogin = '../../public/login.php') {
-    limpiarSesion();
-    global.location.href = rutaLogin;
+  async function cerrarSesion(rutaLogin = '../../public/login.php') {
+    try {
+      await fetch(obtenerRutaBridge() + '?accion=logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json; charset=UTF-8'
+        },
+        body: JSON.stringify({ accion: 'logout' }),
+        cache: 'no-store'
+      });
+    } catch (_) {
+      // Continuar limpieza local incluso si falló la red
+    } finally {
+      limpiarSesion();
+      global.location.href = rutaLogin;
+    }
   }
 
   function construirQuery(params) {
@@ -199,25 +258,12 @@
 
     const base = obtenerApiBase();
     const ruta = String(rutaRelativa).replace(/^\/+/, '');
-    const paramsConAuth = { ...params };
-
     const headers = {
       'Accept': 'application/json'
     };
 
-    if (sesion) {
-      if (sesion.token) {
-        headers['Authorization'] = 'Bearer ' + sesion.token;
-      }
-      if (sesion.id_sesion) {
-        paramsConAuth.id_sesion = sesion.id_sesion;
-      }
-      if (sesion.id_usuario) {
-        paramsConAuth.id_usuario = sesion.id_usuario;
-      }
-      if (sesion.correo) {
-        paramsConAuth.correo_acceso = sesion.correo;
-      }
+    if (sesion && sesion.token) {
+      headers['Authorization'] = 'Bearer ' + sesion.token;
     }
 
     let url = `${base}/${ruta}`;
@@ -228,10 +274,10 @@
     };
 
     if (metodo === 'GET') {
-      url += construirQuery(paramsConAuth);
+      url += construirQuery(params);
     } else {
       headers['Content-Type'] = 'application/json; charset=UTF-8';
-      fetchOpts.body = JSON.stringify({ ...paramsConAuth, ...(cuerpo || {}) });
+      fetchOpts.body = JSON.stringify({ ...params, ...(cuerpo || {}) });
     }
 
     const respuesta = await fetch(url, fetchOpts);
@@ -261,8 +307,10 @@
 
   global.MedicDateApi = {
     obtenerApiBase,
+    obtenerRutaBridge,
     guardarSesion,
     obtenerSesion,
+    sincronizarSesion,
     registrarPerfilCargado,
     obtenerPerfilCargado,
     limpiarSesion,

@@ -1,27 +1,26 @@
 <?php
-require __DIR__ . '/../../../web/apis/medicdate/config/conexion.php';
+require_once __DIR__ . '/../../includes/cliente_api.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-// Solo preguntas activas, en el orden que define el administrador
-$conexion  = conectarBD();
-$preguntas = $conexion
-    ->query("SELECT pregunta, respuesta FROM pregunta_frecuente WHERE activo = 1 ORDER BY orden ASC, id_pregunta_frecuente ASC")
-    ->fetch_all(MYSQLI_ASSOC);
-$conexion->close();
+// Solo preguntas activas, obtenidas desde el endpoint
+$respFaq = consumirEndpointApi('portal/faq.php', 'GET', ['modo' => 'publico']);
+$preguntas = ($respFaq['ok'] && is_array($respFaq['datos']['preguntas'] ?? null))
+    ? $respFaq['datos']['preguntas']
+    : [];
 
-$title    = 'Preguntas frecuentes | MedicDate';
-$pagina   = 'faq';
-$rutaBase = '../../';
+$title        = 'Preguntas frecuentes | MedicDate';
+$pagina       = 'faq';
+$rutaBase     = '../../';
+$estilosExtra = ['styles/faq_aviso.css'];
 require __DIR__ . '/../../includes/head.php';
+require __DIR__ . '/../../includes/header.php';
 ?>
-<link href="../../styles/faq_aviso.css" rel="stylesheet">
-<?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="flex-grow-1">
 

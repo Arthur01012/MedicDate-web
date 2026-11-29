@@ -1,12 +1,16 @@
 <?php
-require __DIR__ . '/../web/apis/medicdate/config/conexion.php';
+require_once __DIR__ . '/includes/cliente_api.php';
 
 $baseSitio = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/';
-$conexion = conectarBD();
-$resultado = $conexion->query("SELECT titulo, texto, boton_texto, enlace, imagen_ruta, color_fondo FROM hero_slide WHERE activo = 1 ORDER BY orden ASC");
-$slides = $resultado->fetch_all(MYSQLI_ASSOC);
-$resenas = $conexion->query("SELECT nombre_autor, estrellas, texto FROM resena WHERE publicada = 1 ORDER BY fecha_registro DESC LIMIT 3")->fetch_all(MYSQLI_ASSOC);
-$conexion->close();
+$respHero = consumirEndpointApi('portal/hero.php', 'GET', ['modo' => 'publico']);
+$slides = ($respHero['ok'] && is_array($respHero['datos']['slides'] ?? null))
+    ? $respHero['datos']['slides']
+    : [];
+
+$respResenas = consumirEndpointApi('portal/resenas.php', 'GET', ['modo' => 'publico', 'limite' => 3]);
+$resenas = ($respResenas['ok'] && is_array($respResenas['datos']['resenas'] ?? null))
+    ? $respResenas['datos']['resenas']
+    : [];
 
 $title  = 'MedicDate | Centro Médico Sagrado Corazón';
 $pagina = 'inicio';
@@ -171,9 +175,10 @@ require __DIR__ . '/includes/header.php';
                 </div>
                 <div class="row g-3">
                     <?php foreach ($resenas as $resena): ?>
+                    <?php $numEstrellas = max(0, min(5, (int) ($resena['estrellas'] ?? 0))); ?>
                     <div class="col-md-4">
                         <figure class="resena">
-                            <span class="estrellas" aria-label="<?= $resena['estrellas'] ?> de 5 estrellas"><?= str_repeat('★', $resena['estrellas']) . str_repeat('☆', 5 - $resena['estrellas']) ?></span>
+                            <span class="estrellas" aria-label="<?= $numEstrellas ?> de 5 estrellas"><?= str_repeat('★', $numEstrellas) . str_repeat('☆', 5 - $numEstrellas) ?></span>
                             <blockquote><?= htmlspecialchars($resena['texto']) ?></blockquote>
                             <figcaption><span class="avatar"><?= htmlspecialchars(mb_substr($resena['nombre_autor'], 0, 1)) ?></span><span><strong><?= htmlspecialchars($resena['nombre_autor']) ?></strong></span></figcaption>
                         </figure>
@@ -205,44 +210,7 @@ require __DIR__ . '/includes/header.php';
         </section>
     </main>
 
-    <footer class="pie">
-    <div class="contenedor pt-4 pb-3">
-        <div class="row g-4 justify-content-between">
-            <div class="col-md-4">
-                <a class="d-flex align-items-center gap-2 mb-2" href="index.php" style="min-height: 0">
-                    <img src="img/logo.svg" width="36" height="36" alt="MedicDate">
-                    <span class="logo-texto" style="font-size: 18px">MedicDate</span>
-                </a>
-                <p class="m-0" style="font-size: 14px; color: var(--texto-suave)">Centro Médico Sagrado Corazón. Gestión de citas médicas.</p>
-            </div>
-            <div class="col-6 col-md-auto">
-                <h2>Explorar</h2>
-                <a href="index.php">Inicio</a>
-                <a href="pages/public/especialidades.php">Especialidades</a>
-                <a href="medicos.html">Médicos</a>
-                <a href="servicios.html">Servicios</a>
-            </div>
-            <div class="col-6 col-md-auto">
-                <h2>Información</h2>
-                <a href="nosotros.html">Quiénes somos</a>
-                <a href="pages/public/consejos.php">Consejos y noticias</a>
-                <a href="pages/public/faq.php">Preguntas frecuentes</a>
-                <a href="pages/public/aviso.php">Aviso de privacidad</a>
-            </div>
-            <div class="col-12 col-md-4">
-                <h2>Contacto</h2>
-                <span class="dato">A un lado de maderería "El Pino", Adolfo López Mateos S/N, Tepoxtequito, 43000 Huejutla de Reyes, Hgo.</span>
-                <span class="dato"><a href="tel:+527717293074">771 729 3074</a></span>
-                <span class="dato">Abierto las 24 horas, todos los días</span>
-            </div>
-            <div class="col-6 col-md-auto">
-                <h2>Personal</h2>
-                <a class="destacado" href="pages/public/login.php">Acceso del personal</a>
-            </div>
-        </div>
-    </div>
-    <div class="contenedor pie-final">© 2026 Centro Médico Sagrado Corazón · MedicDate</div>
-</footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php
+$rutaBase = '';
+require __DIR__ . '/includes/pie_esp.php';
+?>

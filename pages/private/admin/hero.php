@@ -1,118 +1,178 @@
 <?php
+$rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-require __DIR__ . '/../../../../web/apis/medicdate/config/conexion.php';
 
-function e($texto)
-{
-    return htmlspecialchars((string) $texto);
+if (!function_exists('e')) {
+    function e($texto)
+    {
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 }
 
-$conexion = conectarBD();
+$tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 
 // Guardar (agregar o editar)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
-    $id         = (int) ($_POST['id_slide'] ?? 0);
-    $titulo     = trim($_POST['titulo'] ?? '');
-    $texto      = trim($_POST['texto'] ?? '');
-    $botonTexto = trim($_POST['boton_texto'] ?? '');
-    $enlace     = trim($_POST['enlace'] ?? '');
-    $colorFondo = $_POST['color_fondo'] ?? '#004085';
-    $orden      = (int) ($_POST['orden'] ?? 1);
-    $activoSlide = isset($_POST['activo']) ? 1 : 0;
-    $imagenRuta = $_POST['imagen_actual'] ?? '';
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $id          = (int) ($_POST['id_slide'] ?? 0);
+        $tituloSlide = trim((string) ($_POST['titulo'] ?? ''));
+        $texto       = trim((string) ($_POST['texto'] ?? ''));
+        $botonTexto  = trim((string) ($_POST['boton_texto'] ?? ''));
+        $enlace      = trim((string) ($_POST['enlace'] ?? ''));
+        $colorFondo  = (string) ($_POST['color_fondo'] ?? '#004085');
+        $orden       = (int) ($_POST['orden'] ?? 1);
+        $activoSlide = isset($_POST['activo']) ? 1 : 0;
+        $imagenRuta  = trim((string) ($_POST['imagen_actual'] ?? ''));
 
-    if ($titulo === '') {
-        $error = 'Escribe el título.';
-    }
+        if ($tituloSlide === '') {
+            $error = 'Escribe el título.';
+        }
 
-    // Subir imagen (al editar es opcional)
-    if ($error === '' && !empty($_FILES['imagen']['name'])) {
-        $extension = strtolower(pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION));
+        // Subir imagen con validación de error, extensión, tamaño y MIME real (fail-closed)
+        $archivoSubidoNuevo = null;
+        if ($error === '' && !empty($_FILES['imagen']['name'])) {
+            $codigoErrorArchivo = (int) ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE);
+            $extension = strtolower(pathinfo((string) $_FILES['imagen']['name'], PATHINFO_EXTENSION));
+            $mimesPermitidos = [
+                'jpg'  => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'png'  => 'image/png',
+                'webp' => 'image/webp',
+            ];
 
-        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'])) {
-            $error = 'La imagen debe ser JPG, PNG o WEBP.';
-        } elseif ($_FILES['imagen']['size'] > 5 * 1024 * 1024) {
-            $error = 'La imagen pesa más de 5 MB.';
-        } else {
-            $carpeta = __DIR__ . '/../../../img/hero/';
-            if (!is_dir($carpeta)) {
-                mkdir($carpeta, 0755, true);
-            }
-            $nombre = 'hero_' . time() . '.' . $extension;
-            if (move_uploaded_file($_FILES['imagen']['tmp_name'], $carpeta . $nombre)) {
-                $imagenRuta = 'img/hero/' . $nombre;
+            if ($codigoErrorArchivo !== UPLOAD_ERR_OK) {
+                $error = 'Ocurrió un error al subir la imagen. Inténtalo nuevamente.';
+            } elseif (!isset($mimesPermitidos[$extension])) {
+                $error = 'La imagen debe ser JPG, PNG o WEBP.';
+            } elseif ((int) ($_FILES['imagen']['size'] ?? 0) > 5 * 1024 * 1024) {
+                $error = 'La imagen pesa más de 5 MB.';
+            } elseif (empty($_FILES['imagen']['tmp_name']) || !is_uploaded_file((string) $_FILES['imagen']['tmp_name'])) {
+                $error = 'El archivo de imagen no se subió correctamente.';
             } else {
-                $error = 'No se pudo guardar la imagen.';
+                $tmpArchivo = (string) $_FILES['imagen']['tmp_name'];
+                $mimeReal = '';
+                if (function_exists('finfo_open')) {
+                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                    if ($finfo !== false) {
+                        $mimeReal = (string) finfo_file($finfo, $tmpArchivo);
+                        finfo_close($finfo);
+                    }
+                }
+                if ($mimeReal === '' && function_exists('getimagesize')) {
+                    $infoImg = @getimagesize($tmpArchivo);
+                    if (is_array($infoImg) && !empty($infoImg['mime'])) {
+                        $mimeReal = (string) $infoImg['mime'];
+                    }
+                }
+                if ($mimeReal === '' || !in_array($mimeReal, array_values($mimesPermitidos), true)) {
+                    $error = 'El archivo seleccionado no es una imagen válida (JPG, PNG o WEBP).';
+                } else {
+                    $carpeta = __DIR__ . '/../../../img/hero/';
+                    if (!is_dir($carpeta)) {
+                        mkdir($carpeta, 0755, true);
+                    }
+                    $nombre = 'hero_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+                    $destinoAbsoluto = $carpeta . $nombre;
+                    if (move_uploaded_file($tmpArchivo, $destinoAbsoluto)) {
+                        $imagenRuta = 'img/hero/' . $nombre;
+                        $archivoSubidoNuevo = $destinoAbsoluto;
+                    } else {
+                        $error = 'No se pudo guardar la imagen.';
+                    }
+                }
             }
         }
-    }
 
-    if ($error === '' && $imagenRuta === '') {
-        $error = 'Elige una imagen.';
-    }
-
-    if ($error === '') {
-        if ($id > 0) {
-            $sql = $conexion->prepare(
-                "UPDATE hero_slide
-                SET titulo = ?, texto = ?, boton_texto = ?, enlace = ?, imagen_ruta = ?, color_fondo = ?, orden = ?, activo = ?
-                WHERE id_slide = ?"
-            );
-            $sql->bind_param('ssssssiii', $titulo, $texto, $botonTexto, $enlace, $imagenRuta, $colorFondo, $orden, $activoSlide, $id);
-        } else {
-            $sql = $conexion->prepare(
-                "INSERT INTO hero_slide (titulo, texto, boton_texto, enlace, imagen_ruta, color_fondo, orden, activo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            $sql->bind_param('ssssssii', $titulo, $texto, $botonTexto, $enlace, $imagenRuta, $colorFondo, $orden, $activoSlide);
+        if ($error === '' && $imagenRuta === '') {
+            $error = 'Elige una imagen.';
         }
-        $sql->execute();
-        header('Location: hero.php?ok=guardado');
-        exit;
+
+        if ($error === '') {
+            $resp = consumirEndpointApi('portal/hero.php', 'POST', [], [
+                'accion'      => 'guardar',
+                'id_slide'    => $id,
+                'titulo'      => $tituloSlide,
+                'texto'       => $texto,
+                'boton_texto' => $botonTexto,
+                'enlace'      => $enlace,
+                'imagen_ruta' => $imagenRuta,
+                'color_fondo' => $colorFondo,
+                'orden'       => $orden,
+                'activo'      => $activoSlide,
+            ], $tokenApi);
+
+            if ($resp['ok']) {
+                header('Location: hero.php?ok=guardado', true, 303);
+                exit;
+            }
+            if ($archivoSubidoNuevo !== null && is_file($archivoSubidoNuevo)) {
+                @unlink($archivoSubidoNuevo);
+            }
+            $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la imagen del hero.';
+        }
     }
 }
 
 // Eliminar
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
-    $id  = (int) ($_POST['id_slide'] ?? 0);
-    $sql = $conexion->prepare("DELETE FROM hero_slide WHERE id_slide = ?");
-    $sql->bind_param('i', $id);
-    $sql->execute();
-    header('Location: hero.php?ok=eliminado');
-    exit;
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $id = (int) ($_POST['id_slide'] ?? 0);
+        $resp = consumirEndpointApi('portal/hero.php', 'POST', [], [
+            'accion'   => 'eliminar',
+            'id_slide' => $id,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: hero.php?ok=eliminado', true, 303);
+            exit;
+        }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo eliminar la imagen.';
+    }
 }
 
 // Datos de la pantalla
-$slides = $conexion->query("SELECT * FROM hero_slide ORDER BY orden ASC")->fetch_all(MYSQLI_ASSOC);
+$respSlides = consumirEndpointApi('portal/hero.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
+$slides = ($respSlides['ok'] && is_array($respSlides['datos']['slides'] ?? null))
+    ? $respSlides['datos']['slides']
+    : [];
 
-// Si viene ?editar=ID, el formulario se llena con ese registro
 $editar = null;
 if (isset($_GET['editar'])) {
-    $sql      = $conexion->prepare("SELECT * FROM hero_slide WHERE id_slide = ?");
     $idEditar = (int) $_GET['editar'];
-    $sql->bind_param('i', $idEditar);
-    $sql->execute();
-    $editar = $sql->get_result()->fetch_assoc();
+    if ($idEditar > 0) {
+        $respEd = consumirEndpointApi('portal/hero.php', 'GET', [
+            'modo'     => 'admin',
+            'id_slide' => $idEditar,
+        ], null, $tokenApi);
+        if ($respEd['ok'] && is_array($respEd['datos']['slide'] ?? null)) {
+            $editar = $respEd['datos']['slide'];
+        }
+    }
 }
 
-// Si viene ?eliminar=ID, se pide la confirmación
 $eliminar = null;
 if (isset($_GET['eliminar'])) {
-    $sql        = $conexion->prepare("SELECT id_slide, titulo FROM hero_slide WHERE id_slide = ?");
     $idEliminar = (int) $_GET['eliminar'];
-    $sql->bind_param('i', $idEliminar);
-    $sql->execute();
-    $eliminar = $sql->get_result()->fetch_assoc();
+    if ($idEliminar > 0) {
+        $respEl = consumirEndpointApi('portal/hero.php', 'GET', [
+            'modo'     => 'admin',
+            'id_slide' => $idEliminar,
+        ], null, $tokenApi);
+        if ($respEl['ok'] && is_array($respEl['datos']['slide'] ?? null)) {
+            $eliminar = $respEl['datos']['slide'];
+        }
+    }
 }
-
-$conexion->close();
 
 $activo = 'hero';
 $titulo = 'Imágenes del hero';
 $aviso  = ['guardado' => 'La imagen se guardó.', 'eliminado' => 'La imagen se eliminó.'][$_GET['ok'] ?? ''] ?? '';
 
-// Valores del formulario: vacíos para agregar, o los del registro al editar
 $form = $editar ?? [
     'id_slide'    => 0,
     'titulo'      => '',
@@ -124,6 +184,7 @@ $form = $editar ?? [
     'orden'       => count($slides) + 1,
     'activo'      => 1,
 ];
+$csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -178,7 +239,7 @@ $form = $editar ?? [
                                     <td><?= e($slide['boton_texto']) ?></td>
                                     <td><?= e($slide['enlace']) ?></td>
                                     <td>
-                                        <?php if ($slide['activo']): ?>
+                                        <?php if (!empty($slide['activo'])): ?>
                                             <span class="badge b-ok">Activo</span>
                                         <?php else: ?>
                                             <span class="badge b-gris">Oculto</span>
@@ -206,6 +267,7 @@ $form = $editar ?? [
             <h3 id="modalSlideTitulo"><?= $editar ? 'Editar imagen del hero' : 'Agregar imagen del hero' ?></h3>
 
             <form method="post" action="hero.php" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="accion" value="guardar">
                 <input type="hidden" name="id_slide" value="<?= (int) $form['id_slide'] ?>">
                 <input type="hidden" name="imagen_actual" value="<?= e($form['imagen_ruta']) ?>">
@@ -244,7 +306,7 @@ $form = $editar ?? [
                     </div>
                 </div>
                 <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--suave);margin-bottom:8px">
-                    <input name="activo" type="checkbox" <?= $form['activo'] ? 'checked' : '' ?>>
+                    <input name="activo" type="checkbox" <?= !empty($form['activo']) ? 'checked' : '' ?>>
                     Mostrar en el carrusel
                 </label>
 
@@ -266,6 +328,7 @@ $form = $editar ?? [
                     No se puede deshacer.
                 </p>
                 <form method="post" action="hero.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="id_slide" value="<?= (int) $eliminar['id_slide'] ?>">
                     <div class="pie">

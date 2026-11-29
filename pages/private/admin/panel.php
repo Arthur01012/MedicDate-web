@@ -1,3 +1,10 @@
+<?php
+$rolesPermitidos = ['administrador'];
+require __DIR__ . '/../../../includes/guardia.php';
+
+$activo = 'panel';
+$titulo = 'Panel general';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,34 +15,10 @@
 </head>
 <body>
   <div class="priv">
-    <aside class="lat">
-      <a class="marca" href="../../../index.php" style="padding:4px 12px 16px"><i>+</i>MedicDate</a>
-      <a data-nav="panel" class="on" href="./panel.html">Panel general</a>
-      <a data-nav="usuarios" href="./usuarios.html">Usuarios del personal</a>
-      <div class="tit">Contenido del portal</div>
-      <a data-nav="hero" href="./hero.php">Imágenes del hero</a>
-      <a data-nav="servicios" href="#servicios">Servicios</a>
-      <a data-nav="especialidades" href="./especialidades.php">Especialidades</a>
-      <a data-nav="medicos" href="#medicos">Médicos</a>
-      <a data-nav="resenas" href="./resenas.php">Reseñas</a>
-      <a data-nav="faq" href="./faq.php">Preguntas frecuentes</a>
-      <a data-nav="consejos" href="./consejos.html">Consejos y noticias</a>
-      <a data-nav="centro" href="#centro">Datos del centro</a>
-      <a data-nav="aviso" href="./aviso.php">Aviso de privacidad</a>
-    </aside>
+    <?php require __DIR__ . '/../../../includes/menu_admin.php'; ?>
 
     <div class="pc">
-      <div class="bar">
-        <h1>Panel general</h1>
-        <div class="u">
-          <a style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit" href="./cuenta.html">
-            <span class="av" id="topbarAvatar">AD</span>
-            <span id="topbarUsuario">Administrador del sistema · Administrador</span>
-          </a>
-          <a class="btn btn-o btn-s" href="../../../index.php">Ver portal</a>
-          <button type="button" class="btn btn-o btn-s" id="btnCerrarSesion">Cerrar sesión</button>
-        </div>
-      </div>
+      <?php require __DIR__ . '/../../../includes/barra_admin.php'; ?>
 
       <div class="resu">
         <div class="card"><b id="kpiCitasHoy">5</b><span>Citas de hoy</span></div>

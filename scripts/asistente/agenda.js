@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista: Agenda general del asistente (SOLO LECTURA)
- * Archivo HTML: pages/private/asistente/agenda_general.html
+ * Vista PHP: pages/private/asistente/agenda_general.php
  */
 (function inicializarAsistenteAgenda() {
   'use strict';
@@ -86,7 +86,15 @@
       }
       renderResumen(data.resumen || {});
       poblarSelectMedicos(data.medicos || []);
-      renderTablaCitas(data.citas || []);
+
+      let citasFiltradas = data.citas || [];
+      if (estadoFiltros.fecha) {
+        citasFiltradas = Filtros.filtrarCitasLapso(citasFiltradas, 'todas', estadoFiltros.fecha);
+      }
+      if (estadoFiltros.estado) {
+        citasFiltradas = Filtros.filtrarPorEstado(citasFiltradas, estadoFiltros.estado);
+      }
+      renderTablaCitas(citasFiltradas);
     } catch (error) {
       if (idActual !== solicitudAgendaId) return;
       if (UI.manejarErrorApi(error, 'No se pudo cargar la agenda general.')) return;
