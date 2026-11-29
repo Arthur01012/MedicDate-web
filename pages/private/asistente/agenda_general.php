@@ -75,6 +75,7 @@ require __DIR__ . '/../../../includes/guardia.php';
           </table>
           <div id="estadoVacio" class="vacio oculto">No hay citas con esos filtros.</div>
         </div>
+        <div id="paginacionAgenda" class="paginacion oculto"></div>
       </div>
     </div>
   </div>

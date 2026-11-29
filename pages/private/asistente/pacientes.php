@@ -48,6 +48,7 @@ require __DIR__ . '/../../../includes/guardia.php';
           </table>
           <div id="estadoVacio" class="vacio oculto">No se encontraron pacientes.</div>
         </div>
+        <div id="paginacionPacientes" class="paginacion oculto"></div>
       </div>
     </div>
   </div>

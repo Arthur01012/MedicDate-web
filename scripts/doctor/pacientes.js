@@ -11,6 +11,7 @@
 
   let listaPacientes = [];
   let modalPacienteCtrl = null;
+  let paginador = null;
   let inpBuscar = null;
 
   function renderTabla(pacientes) {
@@ -52,9 +53,14 @@
         document.getElementById('topbarAvatar').textContent = UI.iniciales(data.medico.nombre);
       }
       listaPacientes = data.pacientes || [];
-      renderTabla(listaPacientes);
+      if (paginador) {
+        paginador.establecerItems(listaPacientes, true);
+      } else {
+        renderTabla(listaPacientes);
+      }
     } catch (error) {
       if (UI.manejarErrorApi(error, 'No se pudieron cargar tus pacientes.')) return;
+      if (paginador) paginador.establecerItems([], true);
       const tbody = document.getElementById('tbodyMisPacientes');
       const vacio = document.getElementById('estadoVacio');
       if (tbody) tbody.innerHTML = '';
@@ -110,7 +116,11 @@
 
   function manejarBusquedaPacientes() {
     const filtrados = Filtros.buscarPacienteMedico(listaPacientes, inpBuscar.value);
-    renderTabla(filtrados);
+    if (paginador) {
+      paginador.establecerItems(filtrados, true);
+    } else {
+      renderTabla(filtrados);
+    }
   }
 
   function manejarClickTablaPacientes(e) {
@@ -124,6 +134,12 @@
     const sesion = await UI.inicializarLayoutPrivado({ rol: 'medico', navActivo: 'pacientes' });
     if (!sesion) return;
     modalPacienteCtrl = await UI.cargarModalPaciente();
+    paginador = UI.crearPaginador({
+      contenedorId: 'paginacionMisPacientes',
+      porPagina: 20,
+      etiqueta: 'pacientes',
+      onCambio: renderTabla
+    });
 
     inpBuscar = document.getElementById('inputBuscarMisPacientes');
     inpBuscar.addEventListener('input', manejarBusquedaPacientes);

@@ -11,6 +11,7 @@
 
   let estadoFiltros = Filtros.limpiarFiltros('asistente_agenda');
   let modalCitaCtrl = null;
+  let paginador = null;
   let medicosCargados = false;
   let solicitudAgendaId = 0;
   let inpFecha = null;
@@ -94,10 +95,15 @@
       if (estadoFiltros.estado) {
         citasFiltradas = Filtros.filtrarPorEstado(citasFiltradas, estadoFiltros.estado);
       }
-      renderTablaCitas(citasFiltradas);
+      if (paginador) {
+        paginador.establecerItems(citasFiltradas, true);
+      } else {
+        renderTablaCitas(citasFiltradas);
+      }
     } catch (error) {
       if (idActual !== solicitudAgendaId) return;
       if (UI.manejarErrorApi(error, 'No se pudo cargar la agenda general.')) return;
+      if (paginador) paginador.establecerItems([], true);
       const tbody = document.getElementById('tbodyCitas');
       const vacio = document.getElementById('estadoVacio');
       if (tbody) tbody.innerHTML = '';
@@ -173,6 +179,12 @@
     const sesion = await UI.inicializarLayoutPrivado({ rol: 'asistente', navActivo: 'agenda' });
     if (!sesion) return;
     modalCitaCtrl = await UI.cargarModalCita();
+    paginador = UI.crearPaginador({
+      contenedorId: 'paginacionAgenda',
+      porPagina: 20,
+      etiqueta: 'citas',
+      onCambio: renderTablaCitas
+    });
 
     inpFecha = document.getElementById('filtroFecha');
     selMedico = document.getElementById('filtroMedico');

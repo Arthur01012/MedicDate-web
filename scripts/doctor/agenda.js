@@ -11,6 +11,7 @@
 
   let estadoFiltros = Filtros.limpiarFiltros('doctor_agenda');
   let modalCitaCtrl = null;
+  let paginador = null;
   let citaActivaId = null;
   let esCargaInicial = true;
   let solicitudAgendaId = 0;
@@ -55,7 +56,7 @@
     tbody.innerHTML = html;
   }
 
-  async function cargarAgenda() {
+  async function cargarAgenda(reiniciarPagina = true) {
     const idActual = ++solicitudAgendaId;
     actualizarBotonesLapso();
     try {
@@ -84,11 +85,16 @@
       if (estadoFiltros.estado) {
         citasFiltradas = Filtros.filtrarPorEstado(citasFiltradas, estadoFiltros.estado);
       }
-      renderTabla(citasFiltradas);
+      if (paginador) {
+        paginador.establecerItems(citasFiltradas, reiniciarPagina);
+      } else {
+        renderTabla(citasFiltradas);
+      }
     } catch (error) {
       if (idActual !== solicitudAgendaId) return;
       esCargaInicial = false;
       if (UI.manejarErrorApi(error, 'No se pudo cargar tu agenda.')) return;
+      if (paginador) paginador.establecerItems([], true);
       const tbody = document.getElementById('tbodyMiAgenda');
       const vacio = document.getElementById('estadoVacio');
       if (tbody) tbody.innerHTML = '';
@@ -157,7 +163,7 @@
       const resp = await Service.guardarNotasCita(citaActivaId, notas, marcarAtendida);
       modalCitaCtrl.cerrar();
       UI.toast(resp.mensaje || (marcarAtendida ? 'Cita marcada como atendida.' : 'Notas guardadas.'));
-      await cargarAgenda();
+      await cargarAgenda(false);
     } catch (error) {
       UI.manejarErrorApi(error, 'No se pudieron guardar los cambios.');
     } finally {
@@ -195,6 +201,12 @@
     const sesion = await UI.inicializarLayoutPrivado({ rol: 'medico', navActivo: 'agenda' });
     if (!sesion) return;
     modalCitaCtrl = await UI.cargarModalCita();
+    paginador = UI.crearPaginador({
+      contenedorId: 'paginacionMiAgenda',
+      porPagina: 20,
+      etiqueta: 'citas',
+      onCambio: renderTabla
+    });
 
     selEstado = document.getElementById('filtroEstadoDoc');
 

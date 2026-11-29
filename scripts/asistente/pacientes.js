@@ -11,6 +11,7 @@
 
   let todosLosPacientes = [];
   let modalPacienteCtrl = null;
+  let paginador = null;
   let inpBuscar = null;
 
   function renderTabla(pacientes) {
@@ -51,9 +52,14 @@
         document.getElementById('topbarAvatar').textContent = UI.iniciales(data.usuario.nombre);
       }
       todosLosPacientes = data.pacientes || [];
-      renderTabla(todosLosPacientes);
+      if (paginador) {
+        paginador.establecerItems(todosLosPacientes, true);
+      } else {
+        renderTabla(todosLosPacientes);
+      }
     } catch (error) {
       if (UI.manejarErrorApi(error, 'No se pudieron cargar los pacientes.')) return;
+      if (paginador) paginador.establecerItems([], true);
       const tbody = document.getElementById('tbodyPacientes');
       const vacio = document.getElementById('estadoVacio');
       if (tbody) tbody.innerHTML = '';
@@ -111,7 +117,11 @@
 
   function manejarBusquedaPaciente() {
     const filtrados = Filtros.buscarPaciente(todosLosPacientes, inpBuscar.value);
-    renderTabla(filtrados);
+    if (paginador) {
+      paginador.establecerItems(filtrados, true);
+    } else {
+      renderTabla(filtrados);
+    }
   }
 
   function manejarClickTablaPacientes(e) {
@@ -125,6 +135,12 @@
     const sesion = await UI.inicializarLayoutPrivado({ rol: 'asistente', navActivo: 'pacientes' });
     if (!sesion) return;
     modalPacienteCtrl = await UI.cargarModalPaciente();
+    paginador = UI.crearPaginador({
+      contenedorId: 'paginacionPacientes',
+      porPagina: 20,
+      etiqueta: 'pacientes',
+      onCambio: renderTabla
+    });
 
     inpBuscar = document.getElementById('inputBuscarPaciente');
     inpBuscar.addEventListener('input', manejarBusquedaPaciente);

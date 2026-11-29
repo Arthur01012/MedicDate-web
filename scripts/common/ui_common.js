@@ -335,6 +335,125 @@
     return false;
   }
 
+  function crearPaginador(opciones) {
+    const cfg = opciones || {};
+    const contenedorId = String(cfg.contenedorId || '');
+    const porPagina = Math.max(1, Number(cfg.porPagina) || 20);
+    const etiqueta = String(cfg.etiqueta || 'registros');
+    const onCambio = typeof cfg.onCambio === 'function' ? cfg.onCambio : function noop() {};
+
+    let items = [];
+    let paginaActual = 1;
+
+    function totalPaginas() {
+      return Math.max(1, Math.ceil(items.length / porPagina));
+    }
+
+    function obtenerPaginaActual() {
+      const inicio = (paginaActual - 1) * porPagina;
+      return items.slice(inicio, inicio + porPagina);
+    }
+
+    function construirPaginasVisibles(actual, total) {
+      if (total <= 7) {
+        const todas = [];
+        for (let i = 1; i <= total; i++) todas.push(i);
+        return todas;
+      }
+      const paginas = [1];
+      const inicio = Math.max(2, actual - 1);
+      const fin = Math.min(total - 1, actual + 1);
+      if (inicio > 2) paginas.push('...');
+      for (let i = inicio; i <= fin; i++) paginas.push(i);
+      if (fin < total - 1) paginas.push('...');
+      paginas.push(total);
+      return paginas;
+    }
+
+    function renderControles() {
+      const contenedor = document.getElementById(contenedorId);
+      if (!contenedor) return;
+
+      if (items.length === 0) {
+        contenedor.innerHTML = '';
+        contenedor.classList.add('oculto');
+        return;
+      }
+
+      const total = totalPaginas();
+      const inicioIdx = (paginaActual - 1) * porPagina + 1;
+      const finIdx = Math.min(items.length, paginaActual * porPagina);
+      const visibles = construirPaginasVisibles(paginaActual, total);
+
+      let botonesHtml = `
+        <button type="button" class="pag-btn" data-pag-ir="${paginaActual - 1}" ${paginaActual <= 1 ? 'disabled' : ''}>Anterior</button>
+      `;
+      for (let i = 0; i < visibles.length; i++) {
+        const p = visibles[i];
+        if (p === '...') {
+          botonesHtml += '<span class="pag-puntos">…</span>';
+        } else {
+          botonesHtml += `
+            <button type="button" class="pag-btn ${p === paginaActual ? 'on' : ''}" data-pag-ir="${p}" ${p === paginaActual ? 'aria-current="page"' : ''}>${p}</button>
+          `;
+        }
+      }
+      botonesHtml += `
+        <button type="button" class="pag-btn" data-pag-ir="${paginaActual + 1}" ${paginaActual >= total ? 'disabled' : ''}>Siguiente</button>
+      `;
+
+      contenedor.innerHTML = `
+        <span class="pag-info">Mostrando ${inicioIdx}–${finIdx} de ${items.length} ${esc(etiqueta)} · Página ${paginaActual} de ${total}</span>
+        <div class="pag-controles">${botonesHtml}</div>
+      `;
+      contenedor.classList.remove('oculto');
+    }
+
+    function irAPagina(pagina) {
+      const total = totalPaginas();
+      const nueva = Math.min(total, Math.max(1, Number(pagina) || 1));
+      if (nueva === paginaActual) return;
+      paginaActual = nueva;
+      renderControles();
+      onCambio(obtenerPaginaActual());
+    }
+
+    function establecerItems(nuevaLista, reiniciarPagina = true) {
+      items = Array.isArray(nuevaLista) ? nuevaLista : [];
+      const total = totalPaginas();
+      paginaActual = reiniciarPagina ? 1 : Math.min(total, Math.max(1, paginaActual));
+      renderControles();
+      const porcion = obtenerPaginaActual();
+      onCambio(porcion);
+      return porcion;
+    }
+
+    function manejarClickContenedor(e) {
+      const btn = e.target.closest('[data-pag-ir]');
+      if (!btn || btn.disabled) return;
+      irAPagina(Number(btn.dataset.pagIr));
+    }
+
+    const contenedorInicial = document.getElementById(contenedorId);
+    if (contenedorInicial) {
+      contenedorInicial.addEventListener('click', manejarClickContenedor);
+    }
+
+    return {
+      establecerItems,
+      irAPagina,
+      obtenerPaginaActual,
+      obtenerEstado: function obtenerEstado() {
+        return {
+          paginaActual,
+          porPagina,
+          totalItems: items.length,
+          totalPaginas: totalPaginas()
+        };
+      }
+    };
+  }
+
   global.MedicDateUI = {
     esc,
     iniciales,
@@ -345,6 +464,7 @@
     manejarErrorApi,
     inicializarLayoutPrivado,
     cargarModalCita,
-    cargarModalPaciente
+    cargarModalPaciente,
+    crearPaginador
   };
 })(window);
