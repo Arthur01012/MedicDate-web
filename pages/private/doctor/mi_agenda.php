@@ -1,3 +1,7 @@
+<?php
+$rolesPermitidos = ['medico'];
+require __DIR__ . '/../../../includes/guardia.php';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>

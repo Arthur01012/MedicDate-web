@@ -1,49 +1,54 @@
 <?php
+$rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-require __DIR__ . '/../../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-$conexion = conectarBD();
+$tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 $enviado  = null;
 
 // ---------- Guardar ----------
-// Solo existe un aviso (id_aviso = 1): si no hay renglón se crea, si ya existe se actualiza.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $texto = trim(str_replace("\r\n", "\n", $_POST['texto'] ?? ''));
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $texto = trim(str_replace("\r\n", "\n", (string) ($_POST['texto'] ?? '')));
 
-    if ($texto === '') {
-        $error = 'Escribe el texto del aviso de privacidad.';
-    } elseif (mb_strlen($texto) > 20000) {
-        $error = 'El aviso puede tener máximo 20,000 caracteres.';
-    }
+        if ($texto === '') {
+            $error = 'Escribe el texto del aviso de privacidad.';
+        } elseif (mb_strlen($texto) > 20000) {
+            $error = 'El aviso puede tener máximo 20,000 caracteres.';
+        }
 
-    if ($error === '') {
-        $sql = $conexion->prepare("INSERT INTO aviso_legal (id_aviso, texto) VALUES (1, ?) ON DUPLICATE KEY UPDATE texto = VALUES(texto)");
-        $sql->bind_param('s', $texto);
-        $sql->execute();
-        header('Location: aviso.php?ok=guardado');
-        exit;
+        if ($error === '') {
+            $resp = consumirEndpointApi('portal/aviso.php', 'POST', [], ['texto' => $texto], $tokenApi);
+            if ($resp['ok']) {
+                header('Location: aviso.php?ok=guardado', true, 303);
+                exit;
+            }
+            $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar el aviso de privacidad.';
+        }
+        $enviado = $texto;
     }
-    $enviado = $texto;
 }
 
 // ---------- Datos de la pantalla ----------
-$actual = $conexion
-    ->query("SELECT texto, fecha_actualizacion FROM aviso_legal WHERE id_aviso = 1")
-    ->fetch_assoc();
-$conexion->close();
+$respActual = consumirEndpointApi('portal/aviso.php', 'GET', [], null, $tokenApi);
+$actual = ($respActual['ok'] && is_array($respActual['datos']['aviso'] ?? null))
+    ? $respActual['datos']['aviso']
+    : null;
 
 $activo = 'aviso';
 $titulo = 'Aviso de privacidad';
 $aviso  = ($_GET['ok'] ?? '') === 'guardado' ? 'El aviso de privacidad se guardó y ya está publicado.' : '';
 $textoForm = $enviado ?? ($actual['texto'] ?? '');
+$csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -72,13 +77,14 @@ $textoForm = $enviado ?? ($actual['texto'] ?? '');
                 <?php endif; ?>
 
                 <form method="post" action="aviso.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <div class="campo">
                         <label for="avisoTexto">Texto del aviso</label>
                         <textarea id="avisoTexto" name="texto" rows="14" required><?= e($textoForm) ?></textarea>
                     </div>
 
-                    <?php if ($actual): ?>
-                        <p style="margin:0 0 16px;font-size:13px;color:var(--suave)">Última actualización: <?= e(date('d/m/Y H:i', strtotime($actual['fecha_actualizacion']))) ?></p>
+                    <?php if ($actual && !empty($actual['fecha_actualizacion'])): ?>
+                        <p style="margin:0 0 16px;font-size:13px;color:var(--suave)">Última actualización: <?= e(date('d/m/Y H:i', strtotime((string) $actual['fecha_actualizacion']))) ?></p>
                     <?php endif; ?>
 
                     <div style="display:flex;gap:12px;flex-wrap:wrap">

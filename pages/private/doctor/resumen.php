@@ -1,3 +1,7 @@
+<?php
+$rolesPermitidos = ['medico'];
+require __DIR__ . '/../../../includes/guardia.php';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -52,7 +56,7 @@
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <h3 style="font-size:18px">Agenda de hoy</h3>
-          <a class="btn btn-o btn-s" href="./mi_agenda.html">Ver toda mi agenda</a>
+          <a class="btn btn-o btn-s" href="./mi_agenda.php">Ver toda mi agenda</a>
         </div>
 
         <div class="tw">

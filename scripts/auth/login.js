@@ -1,8 +1,12 @@
 const DESTINO_POR_ROL = {
-    administrador: "../private/admin/panel.html",
-    asistente: "../private/asistente/agenda_general.html",
-    medico: "../private/doctor/resumen.html"
+    administrador: "../private/admin/panel.php",
+    asistente: "../private/asistente/agenda_general.php",
+    medico: "../private/doctor/resumen.php"
 };
+
+if (new URLSearchParams(window.location.search).get("cerrada") === "1") {
+    MedicDateApi.limpiarSesion();
+}
 
 const formLogin = document.getElementById("formLogin");
 const txtCorreo = document.getElementById("usuario");

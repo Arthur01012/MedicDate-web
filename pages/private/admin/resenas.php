@@ -1,15 +1,15 @@
 <?php
+$rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-require __DIR__ . '/../../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-$conexion   = conectarBD();
+$tokenApi   = obtenerTokenSesionWeb();
 $error      = '';
 $abrirModal = false;
 $enviado    = null;
@@ -17,12 +17,14 @@ $enviado    = null;
 // ---------- Guardar (agregar o editar) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     $id        = (int) ($_POST['id_resena'] ?? 0);
-    $autor     = trim($_POST['nombre_autor'] ?? '');
+    $autor     = trim((string) ($_POST['nombre_autor'] ?? ''));
     $estrellas = (int) ($_POST['estrellas'] ?? 0);
-    $texto     = trim(str_replace("\r\n", "\n", $_POST['texto'] ?? ''));
+    $texto     = trim(str_replace("\r\n", "\n", (string) ($_POST['texto'] ?? '')));
     $publicada = isset($_POST['publicada']) ? 1 : 0;
 
-    if ($autor === '' || $texto === '') {
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } elseif ($autor === '' || $texto === '') {
         $error = 'Completa el nombre y el texto de la reseña.';
     } elseif ($estrellas < 1 || $estrellas > 5) {
         $error = 'Elige una calificación de 1 a 5 estrellas.';
@@ -33,16 +35,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     }
 
     if ($error === '') {
-        if ($id > 0) {
-            $sql = $conexion->prepare("UPDATE resena SET nombre_autor = ?, estrellas = ?, texto = ?, publicada = ? WHERE id_resena = ?");
-            $sql->bind_param('sisii', $autor, $estrellas, $texto, $publicada, $id);
-        } else {
-            $sql = $conexion->prepare("INSERT INTO resena (nombre_autor, estrellas, texto, publicada) VALUES (?, ?, ?, ?)");
-            $sql->bind_param('sisi', $autor, $estrellas, $texto, $publicada);
+        $resp = consumirEndpointApi('portal/resenas.php', 'POST', [], [
+            'accion'       => 'guardar',
+            'id_resena'    => $id,
+            'nombre_autor' => $autor,
+            'estrellas'    => $estrellas,
+            'texto'        => $texto,
+            'publicada'    => $publicada,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: resenas.php?ok=guardado', true, 303);
+            exit;
         }
-        $sql->execute();
-        header('Location: resenas.php?ok=guardado');
-        exit;
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la reseña.';
     }
 
     $abrirModal = true;
@@ -55,40 +61,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     ];
 }
 
-// ---------- Eliminar (la tabla resena no tiene columna "activo", se borra el renglón) ----------
+// ---------- Eliminar ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
-    $id  = (int) ($_POST['id_resena'] ?? 0);
-    $sql = $conexion->prepare("DELETE FROM resena WHERE id_resena = ?");
-    $sql->bind_param('i', $id);
-    $sql->execute();
-    header('Location: resenas.php?ok=eliminado');
-    exit;
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $id = (int) ($_POST['id_resena'] ?? 0);
+        $resp = consumirEndpointApi('portal/resenas.php', 'POST', [], [
+            'accion'    => 'eliminar',
+            'id_resena' => $id,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: resenas.php?ok=eliminado', true, 303);
+            exit;
+        }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo eliminar la reseña.';
+    }
 }
 
 // ---------- Datos de la pantalla ----------
-$resenas = $conexion
-    ->query("SELECT id_resena, nombre_autor, estrellas, texto, publicada FROM resena ORDER BY fecha_registro DESC, id_resena DESC")
-    ->fetch_all(MYSQLI_ASSOC);
+$respLista = consumirEndpointApi('portal/resenas.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
+$resenas = ($respLista['ok'] && is_array($respLista['datos']['resenas'] ?? null))
+    ? $respLista['datos']['resenas']
+    : [];
 
 $editar = null;
 if (isset($_GET['editar'])) {
-    $sql      = $conexion->prepare("SELECT id_resena, nombre_autor, estrellas, texto, publicada FROM resena WHERE id_resena = ?");
     $idEditar = (int) $_GET['editar'];
-    $sql->bind_param('i', $idEditar);
-    $sql->execute();
-    $editar = $sql->get_result()->fetch_assoc();
+    if ($idEditar > 0) {
+        $respEd = consumirEndpointApi('portal/resenas.php', 'GET', [
+            'modo'      => 'admin',
+            'id_resena' => $idEditar,
+        ], null, $tokenApi);
+        if ($respEd['ok'] && is_array($respEd['datos']['resena'] ?? null)) {
+            $editar = $respEd['datos']['resena'];
+        }
+    }
 }
 
 $eliminar = null;
 if (isset($_GET['eliminar'])) {
-    $sql        = $conexion->prepare("SELECT id_resena, nombre_autor FROM resena WHERE id_resena = ?");
     $idEliminar = (int) $_GET['eliminar'];
-    $sql->bind_param('i', $idEliminar);
-    $sql->execute();
-    $eliminar = $sql->get_result()->fetch_assoc();
+    if ($idEliminar > 0) {
+        $respEl = consumirEndpointApi('portal/resenas.php', 'GET', [
+            'modo'      => 'admin',
+            'id_resena' => $idEliminar,
+        ], null, $tokenApi);
+        if ($respEl['ok'] && is_array($respEl['datos']['resena'] ?? null)) {
+            $eliminar = $respEl['datos']['resena'];
+        }
+    }
 }
-
-$conexion->close();
 
 $activo = 'resenas';
 $titulo = 'Reseñas';
@@ -105,6 +129,7 @@ $form = $enviado ?? $editar ?? [
     'publicada'    => 1,
 ];
 $total = count($resenas);
+$csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -123,6 +148,10 @@ $total = count($resenas);
 
             <?php if ($aviso !== ''): ?>
                 <div class="panel" style="background:#CDE9D6;color:#0B3D22"><?= e($aviso) ?></div>
+            <?php endif; ?>
+
+            <?php if ($error !== '' && !$abrirModal): ?>
+                <div class="panel" style="background:#F6D5D2;color:#5F130E"><?= e($error) ?></div>
             <?php endif; ?>
 
             <div class="panel">
@@ -149,9 +178,10 @@ $total = count($resenas);
                                 <tr>
                                     <td><?= e($fila['nombre_autor']) ?></td>
                                     <td>
-                                        <span style="color:#B26A00;letter-spacing:2px;white-space:nowrap" aria-label="<?= (int) $fila['estrellas'] ?> de 5 estrellas"><?= str_repeat('★', (int) $fila['estrellas']) . str_repeat('☆', 5 - (int) $fila['estrellas']) ?></span>
+                                        <?php $numEst = max(0, min(5, (int) ($fila['estrellas'] ?? 0))); ?>
+                                        <span style="color:#B26A00;letter-spacing:2px;white-space:nowrap" aria-label="<?= $numEst ?> de 5 estrellas"><?= str_repeat('★', $numEst) . str_repeat('☆', 5 - $numEst) ?></span>
                                     </td>
-                                    <td><?= e(mb_strimwidth($fila['texto'], 0, 110, '…')) ?></td>
+                                    <td><?= e(mb_strimwidth((string) $fila['texto'], 0, 110, '…')) ?></td>
                                     <td>
                                         <?php if ((int) $fila['publicada'] === 1): ?>
                                             <span class="badge b-ok">Publicada</span>
@@ -185,6 +215,7 @@ $total = count($resenas);
             <?php endif; ?>
 
             <form method="post" action="resenas.php">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="accion" value="guardar">
                 <input type="hidden" name="id_resena" value="<?= (int) $form['id_resena'] ?>">
 
@@ -227,6 +258,7 @@ $total = count($resenas);
                     Esta acción no se puede deshacer. Si solo quieres quitarla del Inicio, edítala y desmarca "Publicar en el Inicio".
                 </p>
                 <form method="post" action="resenas.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="id_resena" value="<?= (int) $eliminar['id_resena'] ?>">
                     <div class="pie">

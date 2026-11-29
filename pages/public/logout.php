@@ -1,7 +1,9 @@
 <?php
-session_start();
-$_SESSION = [];
-session_destroy();
+declare(strict_types=1);
 
-header('Location: login.php');
+require_once __DIR__ . '/../../includes/sesion.php';
+
+cerrarSesionWeb(true);
+
+header('Location: login.php?cerrada=1', true, 303);
 exit;

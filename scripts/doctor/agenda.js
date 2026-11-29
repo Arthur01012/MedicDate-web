@@ -1,6 +1,6 @@
 /**
  * Controlador de la vista: Mi agenda del médico
- * Archivo HTML: pages/private/doctor/mi_agenda.html
+ * Vista PHP: pages/private/doctor/mi_agenda.php
  */
 (function inicializarDoctorAgenda() {
   'use strict';
@@ -77,7 +77,14 @@
         document.getElementById('topbarUsuario').textContent = `${data.medico.nombre} · Médico`;
         document.getElementById('topbarAvatar').textContent = UI.iniciales(data.medico.nombre);
       }
-      renderTabla(data.citas || []);
+
+      // La API ya aplica el filtro de lapso usando CURDATE() del servidor MySQL,
+      // evitando desfases de zona horaria con la fecha local del navegador.
+      let citasFiltradas = Array.isArray(data.citas) ? data.citas : [];
+      if (estadoFiltros.estado) {
+        citasFiltradas = Filtros.filtrarPorEstado(citasFiltradas, estadoFiltros.estado);
+      }
+      renderTabla(citasFiltradas);
     } catch (error) {
       if (idActual !== solicitudAgendaId) return;
       esCargaInicial = false;

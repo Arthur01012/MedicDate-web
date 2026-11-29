@@ -1,27 +1,29 @@
 <?php
+$rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-require __DIR__ . '/../../../../web/apis/medicdate/config/conexion.php';
 
 if (!function_exists('e')) {
     function e($texto)
     {
-        return htmlspecialchars((string) $texto);
+        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 
-$conexion   = conectarBD();
+$tokenApi   = obtenerTokenSesionWeb();
 $error      = '';
-$abrirModal = false;   // true cuando hay un error y el formulario debe seguir abierto
-$enviado    = null;    // lo que el usuario escribió, para no perderlo si hay error
+$abrirModal = false;
+$enviado    = null;
 
 // ---------- Guardar (agregar o editar) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     $id          = (int) ($_POST['id_especialidad'] ?? 0);
-    $nombre      = trim($_POST['nombre'] ?? '');
-    $resumen     = trim($_POST['resumen'] ?? '');
-    $descripcion = trim($_POST['descripcion'] ?? '');
+    $nombre      = trim((string) ($_POST['nombre'] ?? ''));
+    $resumen     = trim((string) ($_POST['resumen'] ?? ''));
+    $descripcion = trim((string) ($_POST['descripcion'] ?? ''));
 
-    if ($nombre === '' || $resumen === '' || $descripcion === '') {
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } elseif ($nombre === '' || $resumen === '' || $descripcion === '') {
         $error = 'Completa el nombre, el resumen y el detalle.';
     } elseif (mb_strlen($nombre) > 100) {
         $error = 'El nombre puede tener máximo 100 caracteres.';
@@ -30,40 +32,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     }
 
     if ($error === '') {
-        // ¿Ya existe otra especialidad con ese nombre? (la BD no permite nombres repetidos)
-        $sql = $conexion->prepare("SELECT id_especialidad, activo FROM especialidad WHERE nombre = ? AND id_especialidad <> ?");
-        $sql->bind_param('si', $nombre, $id);
-        $sql->execute();
-        $repetida = $sql->get_result()->fetch_assoc();
+        $resp = consumirEndpointApi('portal/especialidades.php', 'POST', [], [
+            'accion'          => 'guardar',
+            'id_especialidad' => $id,
+            'nombre'          => $nombre,
+            'resumen'         => $resumen,
+            'descripcion'     => $descripcion,
+        ], $tokenApi);
 
-        if ($repetida && (int) $repetida['activo'] === 1) {
-            $error = 'Ya existe una especialidad con ese nombre.';
-        } elseif ($repetida && $id > 0) {
-            $error = 'Hay una especialidad eliminada con ese nombre. Usa otro nombre.';
-        } elseif ($repetida) {
-            // Se agrega una que había sido eliminada: se vuelve a activar con los datos nuevos
-            $idRepetida = (int) $repetida['id_especialidad'];
-            $sql = $conexion->prepare("UPDATE especialidad SET resumen = ?, descripcion = ?, activo = 1 WHERE id_especialidad = ?");
-            $sql->bind_param('ssi', $resumen, $descripcion, $idRepetida);
-            $sql->execute();
-            header('Location: especialidades.php?ok=guardado');
-            exit;
-        } elseif ($id > 0) {
-            $sql = $conexion->prepare("UPDATE especialidad SET nombre = ?, resumen = ?, descripcion = ? WHERE id_especialidad = ?");
-            $sql->bind_param('sssi', $nombre, $resumen, $descripcion, $id);
-            $sql->execute();
-            header('Location: especialidades.php?ok=guardado');
-            exit;
-        } else {
-            $sql = $conexion->prepare("INSERT INTO especialidad (nombre, resumen, descripcion, activo) VALUES (?, ?, ?, 1)");
-            $sql->bind_param('sss', $nombre, $resumen, $descripcion);
-            $sql->execute();
-            header('Location: especialidades.php?ok=guardado');
+        if ($resp['ok']) {
+            header('Location: especialidades.php?ok=guardado', true, 303);
             exit;
         }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la especialidad.';
     }
 
-    // Hubo error: el formulario se queda abierto con lo que se escribió
     $abrirModal = true;
     $enviado = [
         'id_especialidad' => $id,
@@ -74,56 +57,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
 }
 
 // ---------- Eliminar (baja lógica: activo = 0) ----------
-// No se borra el renglón porque médicos y tipos de atención dependen de él.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
-    $id  = (int) ($_POST['id_especialidad'] ?? 0);
-    $sql = $conexion->prepare("UPDATE especialidad SET activo = 0 WHERE id_especialidad = ?");
-    $sql->bind_param('i', $id);
-    $sql->execute();
-    header('Location: especialidades.php?ok=eliminado');
-    exit;
+    if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
+    } else {
+        $id = (int) ($_POST['id_especialidad'] ?? 0);
+        $resp = consumirEndpointApi('portal/especialidades.php', 'POST', [], [
+            'accion'          => 'eliminar',
+            'id_especialidad' => $id,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: especialidades.php?ok=eliminado', true, 303);
+            exit;
+        }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo eliminar la especialidad.';
+    }
 }
 
 // ---------- Datos de la pantalla ----------
-$especialidades = $conexion
-    ->query("SELECT id_especialidad, nombre, resumen FROM especialidad WHERE activo = 1 ORDER BY nombre ASC")
-    ->fetch_all(MYSQLI_ASSOC);
+$respLista = consumirEndpointApi('portal/especialidades.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
+$especialidades = ($respLista['ok'] && is_array($respLista['datos']['especialidades'] ?? null))
+    ? $respLista['datos']['especialidades']
+    : [];
 
-// Si viene ?editar=ID, el formulario se llena con ese registro
 $editar = null;
 if (isset($_GET['editar'])) {
-    $sql      = $conexion->prepare("SELECT id_especialidad, nombre, resumen, descripcion FROM especialidad WHERE id_especialidad = ? AND activo = 1");
     $idEditar = (int) $_GET['editar'];
-    $sql->bind_param('i', $idEditar);
-    $sql->execute();
-    $editar = $sql->get_result()->fetch_assoc();
+    if ($idEditar > 0) {
+        $respEd = consumirEndpointApi('portal/especialidades.php', 'GET', [
+            'modo'            => 'admin',
+            'id_especialidad' => $idEditar,
+        ], null, $tokenApi);
+        if ($respEd['ok'] && is_array($respEd['datos']['especialidad'] ?? null)) {
+            $editar = $respEd['datos']['especialidad'];
+        }
+    }
 }
 
-// Si viene ?eliminar=ID, se pide la confirmación (con cuántos médicos la usan)
 $eliminar = null;
 if (isset($_GET['eliminar'])) {
-    $sql = $conexion->prepare(
-        "SELECT e.id_especialidad, e.nombre,
-                (SELECT COUNT(*) FROM doctor_especialidad de WHERE de.id_especialidad = e.id_especialidad) AS medicos
-        FROM especialidad e
-        WHERE e.id_especialidad = ? AND e.activo = 1"
-    );
     $idEliminar = (int) $_GET['eliminar'];
-    $sql->bind_param('i', $idEliminar);
-    $sql->execute();
-    $eliminar = $sql->get_result()->fetch_assoc();
+    if ($idEliminar > 0) {
+        $respEl = consumirEndpointApi('portal/especialidades.php', 'GET', [
+            'modo'            => 'admin',
+            'id_especialidad' => $idEliminar,
+        ], null, $tokenApi);
+        if ($respEl['ok'] && is_array($respEl['datos']['especialidad'] ?? null)) {
+            $eliminar = $respEl['datos']['especialidad'];
+        }
+    }
 }
 
-$conexion->close();
-
-$activo = 'especialidades';   // marca la opción del menú lateral
-$titulo = 'Especialidades';   // título de la barra superior
+$activo = 'especialidades';
+$titulo = 'Especialidades';
 $aviso  = [
     'guardado'  => 'La especialidad se guardó.',
     'eliminado' => 'La especialidad se eliminó.',
 ][$_GET['ok'] ?? ''] ?? '';
 
-// Valores del formulario: lo escrito (si hubo error), el registro (al editar) o vacío (al agregar)
 $form = $enviado ?? $editar ?? [
     'id_especialidad' => 0,
     'nombre'          => '',
@@ -132,6 +124,7 @@ $form = $enviado ?? $editar ?? [
 ];
 $modalAbierto = $abrirModal;
 $total = count($especialidades);
+$csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -150,6 +143,10 @@ $total = count($especialidades);
 
             <?php if ($aviso !== ''): ?>
                 <div class="panel" style="background:#CDE9D6;color:#0B3D22"><?= e($aviso) ?></div>
+            <?php endif; ?>
+
+            <?php if ($error !== '' && !$modalAbierto): ?>
+                <div class="panel" style="background:#F6D5D2;color:#5F130E"><?= e($error) ?></div>
             <?php endif; ?>
 
             <div class="panel">
@@ -198,6 +195,7 @@ $total = count($especialidades);
             <?php endif; ?>
 
             <form method="post" action="especialidades.php">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="accion" value="guardar">
                 <input type="hidden" name="id_especialidad" value="<?= (int) $form['id_especialidad'] ?>">
 
@@ -231,13 +229,14 @@ $total = count($especialidades);
                     ¿Seguro que quieres eliminar <strong>"<?= e($eliminar['nombre']) ?>"</strong>?
                     Dejará de mostrarse en el portal.
                 </p>
-                <?php if ((int) $eliminar['medicos'] > 0): ?>
+                <?php if ((int) ($eliminar['medicos'] ?? 0) > 0): ?>
                     <p style="color:var(--suave)">
                         Tiene <strong><?= (int) $eliminar['medicos'] ?></strong>
                         <?= (int) $eliminar['medicos'] === 1 ? 'médico asignado' : 'médicos asignados' ?>.
                     </p>
                 <?php endif; ?>
                 <form method="post" action="especialidades.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="id_especialidad" value="<?= (int) $eliminar['id_especialidad'] ?>">
                     <div class="pie">
