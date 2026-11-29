@@ -1,7 +1,8 @@
 /**
  * Servicio del módulo Consejos y noticias (Público y Administrador)
  * Consume:
- *   consejos/consejos.php
+ *   - GET (consultas): consejos/consejos.php
+ *   - POST (alta, edición, baja): consejos/gestionar_consejos.php
  * Utiliza la sesión existente en MedicDateApi.obtenerSesion('administrador')
  * para las operaciones privadas del administrador.
  */
@@ -60,7 +61,7 @@
   }
 
   async function guardarConsejoAdmin(datos) {
-    return global.MedicDateApi.peticionApi('consejos/consejos.php', {
+    return global.MedicDateApi.peticionApi('consejos/gestionar_consejos.php', {
       metodo: 'POST',
       sesion: sesionAdminRequerida(),
       cuerpo: {
@@ -77,7 +78,7 @@
   }
 
   async function eliminarConsejoAdmin(idContenido) {
-    return global.MedicDateApi.peticionApi('consejos/consejos.php', {
+    return global.MedicDateApi.peticionApi('consejos/gestionar_consejos.php', {
       metodo: 'POST',
       sesion: sesionAdminRequerida(),
       cuerpo: {
