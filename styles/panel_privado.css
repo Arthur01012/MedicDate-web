@@ -686,3 +686,64 @@ tbody tr:hover {
   height: 40px;
   border-radius: 8px;
 }
+
+/* paginación de tablas */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+
+.pag-info {
+  font-size: 14px;
+  color: var(--suave);
+}
+
+.pag-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pag-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--campo);
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.pag-btn:hover:not(:disabled) {
+  background: var(--azul-claro);
+  border-color: var(--azul);
+  color: var(--azul-osc);
+}
+
+.pag-btn.on {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #fff;
+}
+
+.pag-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.pag-puntos {
+  padding: 0 4px;
+  color: var(--suave);
+  font-size: 14px;
+  user-select: none;
+}
