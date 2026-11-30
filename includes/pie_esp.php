@@ -16,7 +16,6 @@
                 <h2>Explorar</h2>
                 <a href="<?= $rutaBase ?>index.php">Inicio</a>
                 <a href="<?= $rutaBase ?>pages/public/especialidades.php">Especialidades</a>
-                <a href="<?= $rutaBase ?>index.php#medicos">Médicos</a>
                 <a href="<?= $rutaBase ?>index.php#servicios">Servicios</a>
             </div>
             <div class="col-6 col-md-auto">
