@@ -7,10 +7,13 @@ $slides = ($respHero['ok'] && is_array($respHero['datos']['slides'] ?? null))
     ? $respHero['datos']['slides']
     : [];
 
-$respResenas = consumirEndpointApi('portal/resenas.php', 'GET', ['modo' => 'publico', 'limite' => 3]);
-$resenas = ($respResenas['ok'] && is_array($respResenas['datos']['resenas'] ?? null))
-    ? $respResenas['datos']['resenas']
-    : [];
+$respInicio   = consumirEndpointApi('portal/inicio.php', 'GET');
+$servicios    = $respInicio['datos']['servicios'] ?? [];
+$calificacion = $respInicio['datos']['calificacion'] ?? ['promedio' => 0, 'total' => 0];
+$resenas      = $respInicio['datos']['resenas'] ?? [];
+$centro       = $respInicio['datos']['centro'] ?? ['direccion' => '', 'telefono' => '', 'horario' => ''];
+
+$estrellasPromedio = (int) round($calificacion['promedio'] ?? 0);
 
 $title  = 'MedicDate | Centro Médico Sagrado Corazón';
 $pagina = 'inicio';
@@ -75,86 +78,15 @@ require __DIR__ . '/includes/header.php';
                 <p class="seccion-texto m-0 mt-2">Atención médica para toda la familia, con citas que reservas desde tu celular.</p>
             </div>
             <div class="row g-3">
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-clipboard2-pulse"></i></span>
-                        <h3>Medicina general</h3>
-                        <p>Consulta, revisión y seguimiento de tu salud, además de recetas y certificados médicos.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-emoji-smile"></i></span>
-                        <h3>Pediatría</h3>
-                        <p>Control del niño sano, vacunas y atención de enfermedades comunes en la infancia.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-heart-pulse"></i></span>
-                        <h3>Cardiología</h3>
-                        <p>Revisión del corazón, control de la presión arterial y estudios cardiológicos.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-gender-female"></i></span>
-                        <h3>Ginecología</h3>
-                        <p>Control prenatal, planificación familiar y revisiones preventivas.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-shield-plus"></i></span>
-                        <h3>Odontología</h3>
-                        <p>Limpieza, revisión dental y tratamiento de caries para toda la familia.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                    <div class="servicio">
-                        <span class="servicio-icono"><i class="bi bi-droplet-half"></i></span>
-                        <h3>Laboratorio clínico</h3>
-                        <p>Análisis de sangre y orina, con resultados entregados en el mismo centro.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="seccion-tonal py-5" id="medicos">
-            <div class="contenedor">
-                <div class="mb-4">
-                    <h2 class="seccion-titulo m-0">Nuestros médicos</h2>
-                    <p class="seccion-texto m-0 mt-2">Profesionales con experiencia que te atienden con calidez.</p>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="medico">
-                            <span class="avatar avatar-grande">LM</span>
-                            <h3>Dra. Laura Méndez</h3>
-                            <span class="medico-esp">Medicina general</span>
-                            <p>Más de 10 años de experiencia en atención familiar y medicina preventiva.</p>
-                            <span class="dias-chip"><i class="bi bi-calendar-check"></i> Lunes a viernes</span>
+                <?php foreach ($servicios as $servicio): ?>
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="servicio">
+                            <span class="servicio-icono"><i class="bi bi-clipboard2-pulse"></i></span>
+                            <h3><?= htmlspecialchars($servicio['nombre']) ?></h3>
+                            <p><?= htmlspecialchars($servicio['resumen']) ?></p>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="medico">
-                            <span class="avatar avatar-grande">JR</span>
-                            <h3>Dr. José Rodríguez</h3>
-                            <span class="medico-esp">Cardiología</span>
-                            <p>Especialista en el cuidado del corazón y el control de la presión arterial.</p>
-                            <span class="dias-chip"><i class="bi bi-calendar-check"></i> Martes, jueves y sábado</span>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="medico">
-                            <span class="avatar avatar-grande">AT</span>
-                            <h3>Dra. Ana Torres</h3>
-                            <span class="medico-esp">Pediatría</span>
-                            <p>Atiende a bebés, niños y adolescentes con un trato paciente y cercano.</p>
-                            <span class="dias-chip"><i class="bi bi-calendar-check"></i> Lunes, miércoles y viernes</span>
-                        </div>
-                    </div>
-                </div>
+                <?php endforeach; ?>
             </div>
         </section>
 
@@ -166,10 +98,10 @@ require __DIR__ . '/includes/header.php';
                         <p class="seccion-texto m-0 mt-2">Opiniones de quienes ya se atendieron en el centro.</p>
                     </div>
                     <div class="calificacion">
-                        <strong>4.4</strong>
+                        <strong><?= $calificacion['promedio'] ?? 0 ?></strong>
                         <span>
-                            <span class="estrellas" aria-label="4.4 de 5 estrellas">★★★★☆</span>
-                            <small class="d-block">Promedio en Google (19 opiniones)</small>
+                            <span class="estrellas" aria-label="<?= $calificacion['promedio'] ?? 0 ?> de 5 estrellas"><?= str_repeat('★', $estrellasPromedio) . str_repeat('☆', 5 - $estrellasPromedio) ?></span>
+                            <small class="d-block">Promedio de <?= (int) ($calificacion['total'] ?? 0) ?> opiniones</small>
                         </span>
                     </div>
                 </div>
@@ -196,9 +128,9 @@ require __DIR__ . '/includes/header.php';
             <div class="row g-3">
                 <div class="col-lg-5">
                     <div class="tarjeta-contacto justify-content-center">
-                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-geo-alt"></i></span><span><strong>Dirección</strong>A un lado de maderería "El Pino", Adolfo López Mateos S/N, Tepoxtequito, 43000 Huejutla de Reyes, Hgo.</span></div>
-                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-telephone"></i></span><span><strong>Teléfono</strong><a href="tel:+527717293074">771 729 3074</a></span></div>
-                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-clock"></i></span><span><strong>Horario</strong>Abierto las 24 horas, todos los días</span></div>
+                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-geo-alt"></i></span><span><strong>Dirección</strong><?= htmlspecialchars($centro['direccion']) ?></span></div>
+                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-telephone"></i></span><span><strong>Teléfono</strong><a href="tel:<?= preg_replace('/\D/', '', $centro['telefono']) ?>"><?= htmlspecialchars($centro['telefono']) ?></a></span></div>
+                        <div class="dato-contacto"><span class="servicio-icono"><i class="bi bi-clock"></i></span><span><strong>Horario</strong><?= htmlspecialchars($centro['horario']) ?></span></div>
                     </div>
                 </div>
                 <div class="col-lg-7">
