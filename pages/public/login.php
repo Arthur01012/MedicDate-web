@@ -76,7 +76,7 @@ require __DIR__ . '/../../includes/header.php';
                         </div>
                     </div>
                     <div class="text-end">
-                        <a class="fw-medium text-decoration-none" href="recuperar.html">¿Olvidaste tu contraseña?</a>
+                        <a class="fw-medium text-decoration-none" href="recuperar.php">¿Olvidaste tu contraseña?</a>
                     </div>
                     <div class="d-flex flex-column gap-1">
                         <button class="btn btn-primary btn-grande" type="submit">Entrar</button>
