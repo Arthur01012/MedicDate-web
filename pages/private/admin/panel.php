@@ -4,6 +4,14 @@ require __DIR__ . '/../../../includes/guardia.php';
 
 $activo = 'panel';
 $titulo = 'Panel general';
+
+$resp    = consumirEndpointApi('apis_admin/panel.php', 'GET', [], null, obtenerTokenSesionWeb());
+$t       = $resp['datos']['totales'] ?? [];
+$medicos = $resp['datos']['medicos'] ?? [];
+
+// Valor más alto de cada gráfica, para el ancho de las barras
+$maxEstado = max(1, $t['programadas'] ?? 0, $t['atendidas'] ?? 0, $t['canceladas'] ?? 0);
+$maxMedico = max(1, $medicos[0]['total'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -21,11 +29,11 @@ $titulo = 'Panel general';
       <?php require __DIR__ . '/../../../includes/barra_admin.php'; ?>
 
       <div class="resu">
-        <div class="card"><b id="kpiCitasHoy">5</b><span>Citas de hoy</span></div>
-        <div class="card"><b id="kpiProgramadas">11</b><span>Programadas</span></div>
-        <div class="card"><b id="kpiPacientes">8</b><span>Pacientes</span></div>
-        <div class="card"><b id="kpiMedicos">3</b><span>Médicos</span></div>
-        <div class="card"><b id="kpiUsuarios">4</b><span>Usuarios activos</span></div>
+        <div class="card"><b><?= $t['citas_hoy'] ?? 0 ?></b><span>Citas de hoy</span></div>
+        <div class="card"><b><?= $t['programadas'] ?? 0 ?></b><span>Programadas</span></div>
+        <div class="card"><b><?= $t['pacientes'] ?? 0 ?></b><span>Pacientes</span></div>
+        <div class="card"><b><?= $t['medicos'] ?? 0 ?></b><span>Médicos</span></div>
+        <div class="card"><b><?= $t['usuarios'] ?? 0 ?></b><span>Usuarios activos</span></div>
       </div>
 
       <div class="grid g2">
@@ -34,18 +42,18 @@ $titulo = 'Panel general';
           <div class="lista-barras">
             <div class="fila">
               <span>Programada</span>
-              <div class="pista"><div class="relleno" style="width:100%"></div></div>
-              <span class="valor">11</span>
+              <div class="pista"><div class="relleno" style="width:<?= ($t['programadas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
+              <span class="valor"><?= $t['programadas'] ?? 0 ?></span>
             </div>
             <div class="fila">
               <span>Atendida</span>
-              <div class="pista"><div class="relleno ok" style="width:36%"></div></div>
-              <span class="valor">4</span>
+              <div class="pista"><div class="relleno ok" style="width:<?= ($t['atendidas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
+              <span class="valor"><?= $t['atendidas'] ?? 0 ?></span>
             </div>
             <div class="fila">
               <span>Cancelada</span>
-              <div class="pista"><div class="relleno rojo" style="width:9%"></div></div>
-              <span class="valor">1</span>
+              <div class="pista"><div class="relleno rojo" style="width:<?= ($t['canceladas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
+              <span class="valor"><?= $t['canceladas'] ?? 0 ?></span>
             </div>
           </div>
         </div>
@@ -53,21 +61,13 @@ $titulo = 'Panel general';
         <div class="panel">
           <h3 style="font-size:18px;margin-bottom:16px">Citas por médico</h3>
           <div class="lista-barras">
-            <div class="fila">
-              <span>Dra. Laura Méndez</span>
-              <div class="pista"><div class="relleno" style="width:40%"></div></div>
-              <span class="valor">4</span>
-            </div>
-            <div class="fila">
-              <span>Dr. José Rodríguez</span>
-              <div class="pista"><div class="relleno" style="width:100%"></div></div>
-              <span class="valor">10</span>
-            </div>
-            <div class="fila">
-              <span>Dra. Ana Torres</span>
-              <div class="pista"><div class="relleno" style="width:20%"></div></div>
-              <span class="valor">2</span>
-            </div>
+            <?php foreach ($medicos as $medico): ?>
+              <div class="fila">
+                <span><?= htmlspecialchars($medico['nombre']) ?></span>
+                <div class="pista"><div class="relleno" style="width:<?= $medico['total'] * 100 / $maxMedico ?>%"></div></div>
+                <span class="valor"><?= $medico['total'] ?></span>
+              </div>
+            <?php endforeach; ?>
           </div>
         </div>
       </div>

@@ -5,7 +5,6 @@
     <a class="<?= ($activo ?? '') === 'hero' ? 'on' : '' ?>" href="./hero.php">Imágenes del hero</a>
     <a href="../../../index.php#servicios">Servicios</a>
     <a class="<?= ($activo ?? '') === 'especialidades' ? 'on' : '' ?>" href="./especialidades.php">Especialidades</a>
-    <a href="../../../index.php#medicos">Médicos</a>
     <a class="<?= ($activo ?? '') === 'resenas' ? 'on' : '' ?>" href="./resenas.php">Reseñas</a>
     <a class="<?= ($activo ?? '') === 'faq' ? 'on' : '' ?>" href="./faq.php">Preguntas frecuentes</a>
     <a class="<?= ($activo ?? '') === 'consejos' ? 'on' : '' ?>" href="./consejos.php">Consejos y noticias</a>
