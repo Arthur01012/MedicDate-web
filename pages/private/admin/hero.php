@@ -1,16 +1,11 @@
 <?php
 $rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-
-if (!function_exists('e')) {
-    function e($texto)
-    {
-        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-}
+require_once __DIR__ . '/../../../includes/helpers_vista.php';
 
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
+$enviado  = null;
 
 // Guardar (agregar o editar)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
@@ -110,9 +105,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
             }
             if ($archivoSubidoNuevo !== null && is_file($archivoSubidoNuevo)) {
                 @unlink($archivoSubidoNuevo);
+                $imagenRuta = trim((string) ($_POST['imagen_actual'] ?? ''));
             }
             $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la imagen del hero.';
         }
+
+        $enviado = [
+            'id_slide'    => $id,
+            'titulo'      => $tituloSlide,
+            'texto'       => $texto,
+            'boton_texto' => $botonTexto,
+            'enlace'      => $enlace,
+            'imagen_ruta' => $imagenRuta,
+            'color_fondo' => $colorFondo,
+            'orden'       => $orden,
+            'activo'      => $activoSlide,
+        ];
     }
 }
 
@@ -173,7 +181,7 @@ $activo = 'hero';
 $titulo = 'Imágenes del hero';
 $aviso  = ['guardado' => 'La imagen se guardó.', 'eliminado' => 'La imagen se eliminó.'][$_GET['ok'] ?? ''] ?? '';
 
-$form = $editar ?? [
+$form = $enviado ?? $editar ?? [
     'id_slide'    => 0,
     'titulo'      => '',
     'texto'       => '',
@@ -192,7 +200,7 @@ $csrf = tokenCsrf();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Imágenes del hero</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">

@@ -8,10 +8,13 @@ require_once __DIR__ . '/../../../includes/helpers_vista.php';
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 
-// Parámetros GET actuales (filtros de tabla + panel de disponibilidad)
+// Parámetros GET actuales (por defecto carga únicamente las citas de HOY para óptimo rendimiento)
 $fechaDesde     = trim((string) ($_GET['fecha_desde'] ?? ''));
 $fechaHasta     = trim((string) ($_GET['fecha_hasta'] ?? ''));
-$lapso          = strtolower(trim((string) ($_GET['lapso'] ?? '')));
+$lapsoRaw       = strtolower(trim((string) ($_GET['lapso'] ?? '')));
+$lapso          = $lapsoRaw !== ''
+    ? $lapsoRaw
+    : (($fechaDesde === '' && $fechaHasta === '') ? 'hoy' : 'todas');
 $idEspecialidad = (int) ($_GET['id_especialidad'] ?? 0);
 $idMedicoFiltro = (int) ($_GET['id_medico'] ?? 0);
 $estadoFiltro   = strtolower(trim((string) ($_GET['estado'] ?? '')));
@@ -58,21 +61,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo cambiar el estado de la cita.';
     } elseif ($accion === 'reagendar') {
         $idCita = (int) ($_POST['id_cita'] ?? 0);
-        $resp = consumirEndpointApi('apis_asist/gestionar_cita.php', 'POST', [], [
-            'accion'                => 'reagendar',
-            'id_cita'               => $idCita,
-            'id_medico'             => (int) ($_POST['id_medico_reag'] ?? 0),
-            'fecha'                 => trim((string) ($_POST['fecha_reag'] ?? '')),
-            'hora'                  => trim((string) ($_POST['hora_reag'] ?? '')),
-            'motivo_reagendamiento' => trim((string) ($_POST['motivo_reagendamiento'] ?? '')),
-        ], $tokenApi);
+        $horaReag = trim((string) ($_POST['hora_reag'] ?? ''));
+        $fechaReag = trim((string) ($_POST['fecha_reag'] ?? ''));
+        $medicoReag = (int) ($_POST['id_medico_reag'] ?? 0);
 
-        if ($resp['ok']) {
-            $sep = str_contains($urlRetorno, '?') ? '&' : '?';
-            header('Location: ' . $urlRetorno . $sep . 'ok=reagendada&ver_cita=' . $idCita . '#modalCita', true, 303);
-            exit;
+        if ($horaReag === '') {
+            $error = 'Selecciona uno de los bloques de horario disponibles para reagendar.';
+        } else {
+            $resp = consumirEndpointApi('apis_asist/gestionar_cita.php', 'POST', [], [
+                'accion'                => 'reagendar',
+                'id_cita'               => $idCita,
+                'id_medico'             => $medicoReag,
+                'fecha'                 => $fechaReag,
+                'hora'                  => $horaReag,
+                'motivo_reagendamiento' => trim((string) ($_POST['motivo_reagendamiento'] ?? '')),
+            ], $tokenApi);
+
+            if ($resp['ok']) {
+                // Actualizar vista de disponibilidad al médico y fecha recién reagendados
+                $filtrosRedir = $filtrosBase;
+                if ($medicoReag > 0) {
+                    $filtrosRedir['disp_medico'] = $medicoReag;
+                }
+                if ($fechaReag !== '') {
+                    $filtrosRedir['disp_fecha'] = $fechaReag;
+                }
+                $filtrosRedir['ok'] = 'reagendada';
+                $filtrosRedir['ver_cita'] = $idCita;
+                header('Location: ' . construirUrlQuery('agenda_general.php', $filtrosRedir) . '#modalCita', true, 303);
+                exit;
+            }
+            $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo reagendar la cita.';
         }
-        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo reagendar la cita.';
     } elseif ($accion === 'crear') {
         $resp = consumirEndpointApi('apis_asist/gestionar_cita.php', 'POST', [], [
             'accion'           => 'crear',
@@ -100,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $paramsAgenda = [];
 if ($fechaDesde !== '') $paramsAgenda['fecha_desde'] = $fechaDesde;
 if ($fechaHasta !== '') $paramsAgenda['fecha_hasta'] = $fechaHasta;
-if ($fechaDesde === '' && $fechaHasta === '' && $lapso !== '') $paramsAgenda['lapso'] = $lapso;
+if ($fechaDesde === '' && $fechaHasta === '') $paramsAgenda['lapso'] = $lapso;
 if ($idEspecialidad > 0) $paramsAgenda['id_especialidad'] = $idEspecialidad;
 if ($idMedicoFiltro > 0) $paramsAgenda['id_medico'] = $idMedicoFiltro;
 if ($estadoFiltro !== '') $paramsAgenda['estado'] = $estadoFiltro;
@@ -112,6 +132,32 @@ $medicos        = is_array($respAgenda['datos']['medicos'] ?? null) ? $respAgend
 $tiposAtencion  = is_array($respAgenda['datos']['tipos_atencion'] ?? null) ? $respAgenda['datos']['tipos_atencion'] : [];
 $citas          = is_array($respAgenda['datos']['citas'] ?? null) ? $respAgenda['datos']['citas'] : [];
 
+// Filtrado dependiente Especialidad -> Médicos en servidor (si el médico elegido no pertenece a la especialidad, restablecer)
+$medicosDeEspecialidad = $medicos;
+if ($idEspecialidad > 0) {
+    $medicosDeEspecialidad = array_values(array_filter($medicos, static function (array $m) use ($idEspecialidad): bool {
+        $ids = is_array($m['especialidad_ids'] ?? null) ? array_map('intval', $m['especialidad_ids']) : [];
+        return in_array($idEspecialidad, $ids, true);
+    }));
+
+    if ($idMedicoFiltro > 0) {
+        $pertenece = false;
+        foreach ($medicosDeEspecialidad as $mf) {
+            if ((int) $mf['id_empleado'] === $idMedicoFiltro) {
+                $pertenece = true;
+                break;
+            }
+        }
+        if (!$pertenece) {
+            $idMedicoFiltro = 0;
+            $filtrosBase['id_medico'] = '';
+            unset($paramsAgenda['id_medico']);
+            $respAgenda = consumirEndpointApi('apis_asist/agenda_general.php', 'GET', $paramsAgenda, null, $tokenApi);
+            $citas = is_array($respAgenda['datos']['citas'] ?? null) ? $respAgenda['datos']['citas'] : [];
+        }
+    }
+}
+
 if (!$respAgenda['ok'] && $error === '') {
     $error = $respAgenda['error'] !== '' ? $respAgenda['error'] : 'No se pudo cargar la agenda general.';
 }
@@ -122,7 +168,7 @@ $paginacion = paginarArreglo($citas, $paginaSol, 20);
 $disponibilidad = null;
 $errorDisp = '';
 if ($dispMedico === 0 && count($medicos) > 0) {
-    $dispMedico = (int) $medicos[0]['id_empleado'];
+    $dispMedico = (int) ($medicosDeEspecialidad[0]['id_empleado'] ?? $medicos[0]['id_empleado']);
     $filtrosBase['disp_medico'] = $dispMedico;
 }
 if ($dispMedico > 0) {
@@ -143,13 +189,24 @@ $pacientesActivos = ($respPacs['ok'] && is_array($respPacs['datos']['pacientes']
     ? $respPacs['datos']['pacientes']
     : [];
 
-// Detalle de cita si viene ?ver_cita=ID
+// Detalle de cita si viene ?ver_cita=ID (+ precarga de bloques definidos para reagendar)
 $citaDetalle = null;
-$idVerCita = (int) ($_GET['ver_cita'] ?? 0);
+$bloquesReagIniciales = [];
+$idVerCita = (int) ($_GET['ver_cita'] ?? ($_POST['id_cita'] ?? 0));
 if ($idVerCita > 0) {
     $respDet = consumirEndpointApi('apis_asist/agenda_general.php', 'GET', ['id_cita' => $idVerCita], null, $tokenApi);
     if ($respDet['ok'] && is_array($respDet['datos']['cita'] ?? null)) {
         $citaDetalle = $respDet['datos']['cita'];
+        if (($citaDetalle['estado'] ?? '') !== 'completada') {
+            $respBloqReag = consumirEndpointApi('apis_asist/disponibilidad.php', 'GET', [
+                'id_medico'    => (int) ($citaDetalle['medico']['id_empleado'] ?? 0),
+                'fecha'        => (string) ($citaDetalle['fecha'] ?? date('Y-m-d')),
+                'excluir_cita' => (int) $citaDetalle['id_cita'],
+            ], null, $tokenApi);
+            if ($respBloqReag['ok'] && is_array($respBloqReag['datos']['espacios'] ?? null)) {
+                $bloquesReagIniciales = $respBloqReag['datos']['espacios'];
+            }
+        }
     }
 }
 
@@ -158,8 +215,8 @@ $titulo      = 'Agenda general';
 $etiquetaRol = 'Asistente';
 $avisosMapa  = [
     'estado'     => 'Estado de la cita actualizado correctamente.',
-    'reagendada' => 'Cita reagendada correctamente. Se notificó al paciente y quedó marcada como Reagendada.',
-    'creada'     => 'Nueva cita registrada correctamente en el espacio seleccionado.',
+    'reagendada' => 'Cita reagendada correctamente. Se liberó el horario anterior y se ocupó únicamente el nuevo bloque seleccionado.',
+    'creada'     => 'Nueva cita registrada correctamente en el bloque seleccionado.',
 ];
 $aviso = $avisosMapa[(string) ($_GET['ok'] ?? '')] ?? '';
 $csrf  = tokenCsrf();
@@ -173,7 +230,8 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Agenda general</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <script>document.documentElement.classList.add('js-activo');</script>
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -198,18 +256,18 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 <div class="card"><b><?= (int) ($resumen['medicos'] ?? 0) ?></b><span>Médicos activos</span></div>
             </div>
 
-            <!-- PANEL 1: DISPONIBILIDAD POR MÉDICO (CUADRÍCULA DE ESPACIOS) -->
+            <!-- PANEL 1: DISPONIBILIDAD POR MÉDICO (FILA HORIZONTAL DESLIZABLE) -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <div>
                         <h2 style="font-size:20px">Disponibilidad por médico</h2>
                         <p style="margin:4px 0 0;font-size:14px;color:var(--suave)">
-                            Consulta los espacios libres, citas ocupadas (con detalle y marca de reagendamiento) y bloqueos del día.
+                            Desliza horizontalmente los bloques del día: libres, citas ocupadas y horarios bloqueados.
                         </p>
                     </div>
                 </div>
 
-                <form method="get" action="agenda_general.php" class="filt">
+                <form method="get" action="agenda_general.php" class="filt js-auto-form" id="formDisponibilidad">
                     <input type="hidden" name="fecha_desde" value="<?= e($fechaDesde) ?>">
                     <input type="hidden" name="fecha_hasta" value="<?= e($fechaHasta) ?>">
                     <input type="hidden" name="lapso" value="<?= e($lapso) ?>">
@@ -217,7 +275,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <input type="hidden" name="id_medico" value="<?= $idMedicoFiltro > 0 ? $idMedicoFiltro : '' ?>">
                     <input type="hidden" name="estado" value="<?= e($estadoFiltro) ?>">
 
-                    <div class="campo" style="min-width:260px">
+                    <div class="campo" style="min-width:280px">
                         <label for="dispMedico">Médico</label>
                         <select id="dispMedico" name="disp_medico">
                             <?php foreach ($medicos as $m): ?>
@@ -231,7 +289,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                         <label for="dispFecha">Fecha a consultar</label>
                         <input id="dispFecha" name="disp_fecha" type="date" value="<?= e($dispFecha) ?>">
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Ver disponibilidad</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Ver disponibilidad</button>
                 </form>
 
                 <?php if ($errorDisp !== ''): ?>
@@ -242,19 +300,27 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     $espacios = is_array($disponibilidad['espacios'] ?? null) ? $disponibilidad['espacios'] : [];
                     $medDisp = $disponibilidad['medico'] ?? [];
                     ?>
-                    <div class="disp-resumen">
-                        <strong><?= e($medDisp['nombre'] ?? '') ?></strong>
-                        <span>(<?= e($medDisp['especialidades'] ?? '') ?>)</span>
-                        <span>· <?= e(fechaLargaEs($disponibilidad['fecha'] ?? $dispFecha)) ?></span>
-                        <span class="badge b-ok"><?= (int) ($resEsp['disponibles'] ?? 0) ?> disponibles</span>
-                        <span class="badge b-azul"><?= (int) ($resEsp['ocupados'] ?? 0) ?> ocupados</span>
-                        <span class="badge b-rojo"><?= (int) ($resEsp['bloqueados'] ?? 0) ?> bloqueados</span>
+                    <div class="disp-carrusel-cab">
+                        <div class="disp-resumen">
+                            <strong><?= e($medDisp['nombre'] ?? '') ?></strong>
+                            <span>(<?= e($medDisp['especialidades'] ?? '') ?>)</span>
+                            <span>· <?= e(fechaLargaEs($disponibilidad['fecha'] ?? $dispFecha)) ?></span>
+                            <span class="badge b-ok"><?= (int) ($resEsp['disponibles'] ?? 0) ?> disponibles</span>
+                            <span class="badge b-azul"><?= (int) ($resEsp['ocupados'] ?? 0) ?> ocupados</span>
+                            <span class="badge b-rojo"><?= (int) ($resEsp['bloqueados'] ?? 0) ?> bloqueados</span>
+                        </div>
+                        <?php if (count($espacios) > 3): ?>
+                            <div class="disp-nav" aria-label="Desplazar bloques de horario">
+                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispAsist" data-scroll-dir="-1" title="Desplazar a la izquierda">‹</button>
+                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispAsist" data-scroll-dir="1" title="Desplazar a la derecha">›</button>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <?php if (count($espacios) === 0): ?>
                         <div class="vacio" style="padding:20px 0">Este médico no tiene horarios configurados para la fecha seleccionada.</div>
                     <?php else: ?>
-                        <div class="disp-grid">
+                        <div class="disp-grid" id="carruselDispAsist">
                             <?php foreach ($espacios as $sp): ?>
                                 <?php
                                 $tipoSp = (string) ($sp['estado_espacio'] ?? 'disponible');
@@ -314,21 +380,22 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 <?php endif; ?>
             </div>
 
-            <!-- PANEL 2: LISTADO GENERAL DE CITAS CON RANGO DE FECHAS, ESPECIALIDAD Y PAGINACIÓN 20/PÁG -->
+            <!-- PANEL 2: LISTADO DE CITAS (HOY POR DEFECTO, FILTROS AUTOMÁTICOS Y ESPECIALIDAD -> MÉDICOS) -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <h2 style="font-size:20px">Listado de citas</h2>
                     <div class="filtro" style="margin:0">
-                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'hoy', 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
-                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'semana', 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
-                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'mes', 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
-                        <a class="fbtn <?= ($lapso === '' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Todas</a>
+                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'hoy', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
+                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'semana', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
+                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'mes', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
+                        <a class="fbtn <?= ($lapso === 'todas' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'todas', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Todas</a>
                     </div>
                 </div>
 
-                <form method="get" action="agenda_general.php" class="filt">
+                <form method="get" action="agenda_general.php" class="filt js-auto-form" id="formFiltrosAgenda">
                     <input type="hidden" name="disp_medico" value="<?= $dispMedico > 0 ? $dispMedico : '' ?>">
                     <input type="hidden" name="disp_fecha" value="<?= e($dispFecha) ?>">
+                    <input type="hidden" name="lapso" id="fLapsoHidden" value="<?= e($lapso) ?>">
 
                     <div class="campo" style="min-width:150px">
                         <label for="fDesde">Desde</label>
@@ -349,16 +416,34 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="campo" style="min-width:200px">
+                    <div class="campo" style="min-width:210px">
                         <label for="fMedico">Médico</label>
                         <select id="fMedico" name="id_medico">
                             <option value="">Todos</option>
-                            <?php foreach ($medicos as $m): ?>
-                                <option value="<?= (int) $m['id_empleado'] ?>" <?= $idMedicoFiltro === (int) $m['id_empleado'] ? 'selected' : '' ?>>
+                            <?php foreach ($medicos as $m):
+                                $espIdsMed = is_array($m['especialidad_ids'] ?? null) ? array_map('intval', $m['especialidad_ids']) : [];
+                                $visibleEnEsp = ($idEspecialidad === 0 || in_array($idEspecialidad, $espIdsMed, true));
+                                if (!$visibleEnEsp) {
+                                    continue;
+                                }
+                            ?>
+                                <option
+                                    value="<?= (int) $m['id_empleado'] ?>"
+                                    data-especialidades="<?= e(implode(',', $espIdsMed)) ?>"
+                                    <?= $idMedicoFiltro === (int) $m['id_empleado'] ? 'selected' : '' ?>
+                                >
                                     <?= e($m['nombre']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                        <!-- Catálogo oculto para filtrado reactivo instantáneo en JS -->
+                        <template id="tplCatalogoMedicos">
+                            <?php foreach ($medicos as $m):
+                                $espIdsMed = is_array($m['especialidad_ids'] ?? null) ? array_map('intval', $m['especialidad_ids']) : [];
+                            ?>
+                                <option value="<?= (int) $m['id_empleado'] ?>" data-especialidades="<?= e(implode(',', $espIdsMed)) ?>"><?= e($m['nombre']) ?></option>
+                            <?php endforeach; ?>
+                        </template>
                     </div>
                     <div class="campo" style="min-width:160px">
                         <label for="fEstado">Estado</label>
@@ -374,7 +459,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                             <option value="reagendada" <?= $estadoFiltro === 'reagendada' ? 'selected' : '' ?>>Reagendadas</option>
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Filtrar</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Filtrar</button>
                     <a class="btn btn-o btn-s" style="height:44px" href="agenda_general.php">Limpiar</a>
                 </form>
 
@@ -429,11 +514,15 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
         </div>
     </div>
 
-    <!-- MODAL: DETALLE DE CITA + CAMBIO DE ESTADO + REAGENDAMIENTO + HISTORIAL -->
+    <!-- MODAL: DETALLE DE CITA + CAMBIO DE ESTADO + REAGENDAMIENTO POR BLOQUES + HISTORIAL -->
     <?php if ($citaDetalle): ?>
         <div class="modal-backdrop on" id="modalCita" role="dialog" aria-modal="true" aria-labelledby="tituloModalCita">
             <div class="mc mc-lg">
                 <h3 id="tituloModalCita">Detalle y gestión de cita #<?= (int) $citaDetalle['id_cita'] ?></h3>
+
+                <?php if ($error !== ''): ?>
+                    <div class="alerta-err"><?= e($error) ?></div>
+                <?php endif; ?>
 
                 <div class="kv" style="margin-bottom:14px">
                     <b>Fecha y hora</b><span><?= e(fechaLargaEs($citaDetalle['fecha'] ?? null)) ?> · <?= e($citaDetalle['hora']) ?> – <?= e($citaDetalle['hora_fin']) ?></span>
@@ -494,22 +583,23 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <button type="submit" class="btn btn-p btn-s">Actualizar estado</button>
                 </form>
 
-                <!-- Sub-sección: Reagendar -->
+                <!-- Sub-sección: Reagendar por bloques definidos (homologada con app móvil) -->
                 <?php if ($citaDetalle['estado'] !== 'completada'): ?>
-                    <div class="sec-form">Reagendar cita</div>
-                    <form method="post" action="agenda_general.php">
+                    <div class="sec-form">Reagendar cita (selecciona un bloque disponible)</div>
+                    <form method="post" action="agenda_general.php" id="formReagendarCita" data-excluir-cita="<?= (int) $citaDetalle['id_cita'] ?>">
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="accion" value="reagendar">
                         <input type="hidden" name="id_cita" value="<?= (int) $citaDetalle['id_cita'] ?>">
                         <input type="hidden" name="retorno_query" value="<?= e($queryRetornoStr) ?>">
+                        <input type="hidden" name="hora_reag" id="reagHora" value="">
 
-                        <div class="form-grid-3">
+                        <div class="form-grid-2">
                             <div class="campo">
                                 <label for="reagMedico">Médico</label>
                                 <select id="reagMedico" name="id_medico_reag">
                                     <?php foreach ($medicos as $m): ?>
                                         <option value="<?= (int) $m['id_empleado'] ?>" <?= ((int) ($citaDetalle['medico']['id_empleado'] ?? 0) === (int) $m['id_empleado']) ? 'selected' : '' ?>>
-                                            <?= e($m['nombre']) ?>
+                                            <?= e($m['nombre']) ?> — <?= e($m['especialidad']) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -518,11 +608,38 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                                 <label for="reagFecha">Nueva fecha *</label>
                                 <input id="reagFecha" name="fecha_reag" type="date" value="<?= e($citaDetalle['fecha'] ?? '') ?>" required>
                             </div>
-                            <div class="campo">
-                                <label for="reagHora">Nueva hora *</label>
-                                <input id="reagHora" name="hora_reag" type="time" value="<?= e($citaDetalle['hora'] ?? '') ?>" required>
-                            </div>
                         </div>
+
+                        <div class="campo">
+                            <label>Bloques de horario (intervalos definidos de 30 min) *</label>
+                            <div class="bloques-reag-fila" id="contenedorBloquesReag" role="radiogroup" aria-label="Bloques de horario disponibles">
+                                <?php if (count($bloquesReagIniciales) === 0): ?>
+                                    <span style="font-size:14px;color:var(--suave)">El médico no tiene bloques configurados en esta fecha. Elige otra fecha.</span>
+                                <?php else: ?>
+                                    <?php foreach ($bloquesReagIniciales as $bl):
+                                        $estBl = (string) ($bl['estado_espacio'] ?? 'disponible');
+                                        $esActual = ($estBl === 'actual' || !empty($bl['es_cita_actual']));
+                                        $habilitado = ($estBl === 'disponible');
+                                        $motivoTooltip = $esActual
+                                            ? 'Bloque actual de esta cita'
+                                            : ($estBl === 'bloqueado' ? ('Bloqueado: ' . ($bl['bloqueo']['motivo'] ?? '')) : ($estBl === 'ocupado' ? 'Ocupado por otra cita' : 'Disponible'));
+                                    ?>
+                                        <button
+                                            type="button"
+                                            class="bloque-pill <?= $esActual ? 'es-actual' : '' ?>"
+                                            data-hora="<?= e($bl['hora']) ?>"
+                                            title="<?= e($motivoTooltip) ?>"
+                                            <?= $habilitado ? '' : 'disabled' ?>
+                                        >
+                                            <?= e($bl['hora']) ?><?= $esActual ? ' (Actual)' : '' ?>
+                                        </button>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                            <small id="estadoSeleccionBloque" style="color:var(--suave)">Haz clic en un bloque libre para seleccionarlo.</small>
+                            <p class="err oculto" id="errReagBloque" style="margin:4px 0 0"></p>
+                        </div>
+
                         <div class="campo">
                             <label for="reagMotivo">Motivo del reagendamiento</label>
                             <input id="reagMotivo" name="motivo_reagendamiento" type="text" maxlength="400" placeholder="Ej. Solicitud del paciente / Reacomodo por bloqueo del médico">
@@ -600,7 +717,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                         <select id="crearTipoAtencion" name="id_tipo_atencion" required>
                             <?php foreach ($tiposAtencion as $ta): ?>
                                 <option value="<?= (int) $ta['id_tipo_atencion'] ?>">
-                                    <?= e($ta['nombre']) ?> (<?= (int) $ta['duracion_minutos'] ?> min)
+                                    <?= e($ta['nombre']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -619,6 +736,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
         </div>
     </div>
 
-    <script src="../../../scripts/asistente/agenda.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/asistente/agenda.js', '../../../')) ?>"></script>
 </body>
 </html>

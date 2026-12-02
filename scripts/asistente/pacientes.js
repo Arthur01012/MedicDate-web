@@ -1,10 +1,47 @@
 /**
- * Lógica de interfaz exclusiva para Pacientes del Asistente (PHP-First).
- * Normaliza la CURP en mayúsculas, confirma acciones de cancelación/inasistencia
- * y cierra modales con Escape.
+ * Lógica de interfaz exclusiva para Pacientes del Asistente (PHP-First):
+ *  - Búsqueda y filtro reactivo automático con restauración de foco
+ *  - Normalización de CURP en mayúsculas
+ *  - Confirmación de incidencias y cierre con Escape
  */
 (function initPacientesAsistenteUi() {
   'use strict';
+
+  const formBusq = document.getElementById('formBuscarPacientes');
+  const inpBusq = document.getElementById('busqPac');
+  const selEst = document.getElementById('estPac');
+  const CLAVE_FOCO = 'md_foco_busq_pac_asist';
+
+  if (inpBusq && window.sessionStorage) {
+    if (sessionStorage.getItem(CLAVE_FOCO) === '1' && !window.location.hash) {
+      sessionStorage.removeItem(CLAVE_FOCO);
+      inpBusq.focus();
+      const len = inpBusq.value.length;
+      try {
+        inpBusq.setSelectionRange(len, len);
+      } catch (_) {}
+    }
+  }
+
+  if (formBusq) {
+    if (selEst) {
+      selEst.addEventListener('change', function () {
+        formBusq.requestSubmit();
+      });
+    }
+    if (inpBusq) {
+      let timer = null;
+      inpBusq.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          if (window.sessionStorage) {
+            sessionStorage.setItem(CLAVE_FOCO, '1');
+          }
+          formBusq.requestSubmit();
+        }, 380);
+      });
+    }
+  }
 
   const inputCurp = document.getElementById('pCurp');
   if (inputCurp) {

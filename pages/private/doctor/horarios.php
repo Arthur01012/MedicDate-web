@@ -48,12 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo eliminar el horario.';
     } elseif ($accion === 'guardar_bloqueo') {
         $resp = consumirEndpointApi('priv_doc/gestionar_horarios.php', 'POST', [], [
-            'accion'         => 'guardar_bloqueo',
-            'id_bloqueo'     => (int) ($_POST['id_bloqueo'] ?? 0) ?: null,
-            'inicio'         => trim((string) ($_POST['inicio'] ?? '')),
-            'fin'            => trim((string) ($_POST['fin'] ?? '')),
-            'motivo'         => trim((string) ($_POST['motivo'] ?? '')),
-            'id_consultorio' => (int) ($_POST['id_consultorio'] ?? 0) ?: null,
+            'accion'     => 'guardar_bloqueo',
+            'id_bloqueo' => (int) ($_POST['id_bloqueo'] ?? 0) ?: null,
+            'inicio'     => trim((string) ($_POST['inicio'] ?? '')),
+            'fin'        => trim((string) ($_POST['fin'] ?? '')),
+            'motivo'     => trim((string) ($_POST['motivo'] ?? '')),
         ], $tokenApi);
 
         if ($resp['ok']) {
@@ -123,12 +122,15 @@ $formHor = $editarHorario ?? [
     'activo'            => true,
 ];
 
+$preInicio = trim((string) ($_GET['bloquear_inicio'] ?? ''));
+$preFin    = trim((string) ($_GET['bloquear_fin'] ?? ''));
+$abrirModalBloqSlot = ($preInicio !== '' && $preFin !== '');
+
 $formBloq = $editarBloqueo ?? [
-    'id_bloqueo'     => 0,
-    'inicio'         => date('Y-m-d') . ' 13:00:00',
-    'fin'            => date('Y-m-d') . ' 14:00:00',
-    'motivo'         => '',
-    'id_consultorio' => null,
+    'id_bloqueo' => 0,
+    'inicio'     => $preInicio !== '' ? str_replace('T', ' ', $preInicio) : (date('Y-m-d') . ' 13:00:00'),
+    'fin'        => $preFin !== '' ? str_replace('T', ' ', $preFin) : (date('Y-m-d') . ' 14:00:00'),
+    'motivo'     => '',
 ];
 
 $activo      = 'horarios';
@@ -154,7 +156,7 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Horarios y bloqueos</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -190,7 +192,7 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
                                 <th>Inicio</th>
                                 <th>Fin</th>
                                 <th>Motivo</th>
-                                <th>Consultorio</th>
+                                <th>Alcance</th>
                                 <th>Estado</th>
                                 <th></th>
                             </tr>
@@ -201,7 +203,7 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
                                     <td><?= e(fechaHoraCortaEs($b['inicio'] ?? null)) ?></td>
                                     <td><?= e(fechaHoraCortaEs($b['fin'] ?? null)) ?></td>
                                     <td><strong><?= e($b['motivo']) ?></strong></td>
-                                    <td><?= e($b['consultorio'] ?? 'Solo médico') ?></td>
+                                    <td><span class="badge b-azul">Mi agenda personal</span></td>
                                     <td>
                                         <?php if (!empty($b['vigente'])): ?>
                                             <span class="badge b-rojo">Vigente / Próximo</span>
@@ -292,10 +294,13 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
         </div>
     </div>
 
-    <!-- MODAL: AGREGAR / EDITAR BLOQUEO DE HORARIO -->
-    <div class="modal-backdrop <?= $editarBloqueo ? 'on' : '' ?>" id="modalBloqueo" role="dialog" aria-modal="true" aria-labelledby="tituloModalBloq">
+    <!-- MODAL: AGREGAR / EDITAR BLOQUEO DE HORARIO (SOLO AGENDA PERSONAL) -->
+    <div class="modal-backdrop <?= ($editarBloqueo || $abrirModalBloqSlot) ? 'on' : '' ?>" id="modalBloqueo" role="dialog" aria-modal="true" aria-labelledby="tituloModalBloq">
         <div class="mc">
             <h3 id="tituloModalBloq"><?= $editarBloqueo ? 'Editar bloqueo de horario' : 'Nuevo bloqueo de horario' ?></h3>
+            <p style="margin:0 0 14px;font-size:14px;color:var(--suave)">
+                Este bloqueo se aplica exclusivamente a tu agenda personal (no bloquea consultorios compartidos).
+            </p>
 
             <form method="post" action="horarios.php">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -313,17 +318,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
                 <div class="campo">
                     <label for="bMotivo">Motivo del bloqueo *</label>
                     <input id="bMotivo" name="motivo" type="text" maxlength="255" value="<?= e($formBloq['motivo'] ?? '') ?>" placeholder="Ej. Comida 1 hora / Capacitación / Temporada decembrina" required>
-                </div>
-                <div class="campo">
-                    <label for="bCons">Consultorio (opcional)</label>
-                    <select id="bCons" name="id_consultorio">
-                        <option value="">Solo bloquear mi agenda personal</option>
-                        <?php foreach ($consultorios as $co): ?>
-                            <option value="<?= (int) $co['id_consultorio'] ?>" <?= ((int) ($formBloq['id_consultorio'] ?? 0) === (int) $co['id_consultorio']) ? 'selected' : '' ?>>
-                                <?= e($co['nombre']) ?> (<?= e($co['codigo']) ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
                 </div>
 
                 <div class="pie">
@@ -406,6 +400,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
         </div>
     </div>
 
-    <script src="../../../scripts/doctor/agenda.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/doctor/agenda.js', '../../../')) ?>"></script>
 </body>
 </html>

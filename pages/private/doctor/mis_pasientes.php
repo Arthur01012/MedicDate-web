@@ -95,7 +95,8 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Mis pacientes</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <script>document.documentElement.classList.add('js-activo');</script>
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -117,12 +118,12 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
                     Consulta tus pacientes por CURP o nombre, revisa su historial de consultas, registra alergias y marca cancelaciones o inasistencias.
                 </p>
 
-                <form method="get" action="mis_pasientes.php" class="filt">
+                <form method="get" action="mis_pasientes.php" class="filt" id="formBuscarDocPac">
                     <div class="campo" style="flex:1;min-width:240px">
                         <label for="busqDocPac">Buscar por CURP, nombre, teléfono o alergias</label>
-                        <input id="busqDocPac" name="busqueda" type="search" value="<?= e($busqueda) ?>" placeholder="CURP, nombre completo o alergia…">
+                        <input id="busqDocPac" name="busqueda" type="search" autocomplete="off" value="<?= e($busqueda) ?>" placeholder="CURP, nombre completo o alergia…">
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Buscar</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Buscar</button>
                     <?php if ($busqueda !== ''): ?>
                         <a class="btn btn-o btn-s" style="height:44px" href="mis_pasientes.php">Limpiar</a>
                     <?php endif; ?>
@@ -294,6 +295,6 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
         </div>
     <?php endif; ?>
 
-    <script src="../../../scripts/doctor/pacientes.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/doctor/pacientes.js', '../../../')) ?>"></script>
 </body>
 </html>
