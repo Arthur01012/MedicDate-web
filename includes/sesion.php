@@ -347,13 +347,24 @@ function cerrarSesionWeb(bool $revocarEnApi = true): void
 function exigirSesionJsonInterna(array $rolesPermitidos = ['administrador', 'medico', 'asistente']): array
 {
     $sesion = sincronizarSesionConApi(false);
-    if ($sesion === null || !tieneRolAutorizadoWeb($sesion, $rolesPermitidos)) {
+    if ($sesion === null) {
         http_response_code(401);
         header('Content-Type: application/json; charset=UTF-8');
         echo json_encode([
             'exito' => false,
             'codigo' => 'AUTENTICACION_REQUERIDA',
-            'mensaje' => 'Se requiere una sesión autorizada para utilizar este recurso.'
+            'mensaje' => 'Se requiere una sesión activa para utilizar este recurso.'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if (!tieneRolAutorizadoWeb($sesion, $rolesPermitidos)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'exito' => false,
+            'codigo' => 'ROL_NO_AUTORIZADO',
+            'mensaje' => 'No tienes permiso para utilizar este recurso.'
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

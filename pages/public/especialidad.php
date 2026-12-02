@@ -1,19 +1,26 @@
 <?php
-require_once __DIR__ . '/../../includes/cliente_api.php';
+declare(strict_types=1);
 
-if (!function_exists('e')) {
-    function e($texto)
-    {
-        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-}
+require_once __DIR__ . '/../../includes/cliente_api.php';
+require_once __DIR__ . '/../../includes/helpers_vista.php';
 
 // Convierte [1,2,3,5] en "Lun a Mié y Vie"
-function textoDias(array $dias)
+function textoDias(array $dias): string
 {
     $nombres = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
-    $dias = array_values(array_unique($dias));
+    $filtrados = [];
+    foreach ($dias as $d) {
+        $num = (int) $d;
+        if (isset($nombres[$num])) {
+            $filtrados[] = $num;
+        }
+    }
+    $dias = array_values(array_unique($filtrados));
     sort($dias);
+
+    if (count($dias) === 0) {
+        return '';
+    }
 
     // Agrupa los días que van seguidos
     $tramos = [];
@@ -43,7 +50,7 @@ function textoDias(array $dias)
         $ultimo = array_pop($partes);
         return implode(', ', $partes) . ' y ' . $ultimo;
     }
-    return $partes[0];
+    return $partes[0] ?? '';
 }
 
 $id = (int) ($_GET['id'] ?? 0);
@@ -61,7 +68,7 @@ if ($id > 0) {
         $medicos = is_array($respDetalle['datos']['medicos'] ?? null) ? $respDetalle['datos']['medicos'] : [];
         $horariosRaw = is_array($respDetalle['datos']['horarios'] ?? null) ? $respDetalle['datos']['horarios'] : [];
         foreach ($horariosRaw as $idEmp => $grupos) {
-            $horarios[(int) $idEmp] = $grupos;
+            $horarios[(int) $idEmp] = is_array($grupos) ? $grupos : [];
         }
     }
 }
@@ -70,15 +77,20 @@ if (!$esp) {
     http_response_code(404);
 }
 
-$title        = ($esp ? $esp['nombre'] : 'Especialidad no encontrada') . ' | MedicDate';
-$pagina       = 'especialidades';
-$rutaBase     = '../../';
-$estilosExtra = ['styles/especialidades.css'];
+$nombreEsp       = (string) ($esp['nombre'] ?? '');
+$tituloPagina    = ($esp ? $nombreEsp : 'Especialidad no encontrada') . ' | MedicDate';
+$metaDescription = $esp
+    ? (trim((string) ($esp['resumen'] ?? '')) ?: "Conoce a los médicos y horarios de {$nombreEsp} en el Centro Médico Sagrado Corazón.")
+    : 'La especialidad médica solicitada no se encuentra disponible en MedicDate.';
+$metaRobots      = $esp ? 'index, follow' : 'noindex, follow';
+$pagina          = 'especialidades';
+$rutaBase        = '../../';
+$estilosExtra    = ['styles/especialidades.css'];
 require __DIR__ . '/../../includes/head.php';
 require __DIR__ . '/../../includes/header.php';
 ?>
 
-<main class="flex-grow-1">
+<main id="contenido-principal" class="flex-grow-1">
 
 <?php if (!$esp): ?>
 
@@ -96,9 +108,9 @@ require __DIR__ . '/../../includes/header.php';
 
     <section class="esp-banda">
         <div class="contenedor">
-            <h1><?= e($esp['nombre']) ?></h1>
+            <h1><?= e($nombreEsp) ?></h1>
             <?php if (!empty($esp['resumen'])): ?>
-                <p><?= e($esp['resumen']) ?></p>
+                <p><?= e((string) $esp['resumen']) ?></p>
             <?php endif; ?>
         </div>
     </section>
@@ -107,7 +119,7 @@ require __DIR__ . '/../../includes/header.php';
         <a class="esp-volver" href="especialidades.php">← Todas las especialidades</a>
 
         <?php if (!empty($esp['descripcion'])): ?>
-            <p class="esp-detalle mt-3"><?= e($esp['descripcion']) ?></p>
+            <p class="esp-detalle mt-3"><?= e((string) $esp['descripcion']) ?></p>
         <?php endif; ?>
 
         <h2 class="seccion-titulo mt-5 mb-4">Médicos de esta especialidad</h2>
@@ -117,32 +129,42 @@ require __DIR__ . '/../../includes/header.php';
         <?php else: ?>
             <div class="row g-4">
                 <?php foreach ($medicos as $medico):
-                    $nombreCompleto = trim($medico['nombres'] . ' ' . $medico['apellido_paterno'] . ' ' . ($medico['apellido_materno'] ?? ''));
+                    $nombresMed = trim((string) ($medico['nombres'] ?? ''));
+                    $apPat = trim((string) ($medico['apellido_paterno'] ?? ''));
+                    $apMat = trim((string) ($medico['apellido_materno'] ?? ''));
+                    $nombreCompleto = trim($nombresMed . ' ' . $apPat . ' ' . $apMat);
                     $iniciales = mb_strtoupper(
-                        mb_substr(trim($medico['nombres']), 0, 1) . mb_substr(trim($medico['apellido_paterno']), 0, 1)
+                        mb_substr($nombresMed, 0, 1) . mb_substr($apPat, 0, 1)
                     );
-                    $gruposHorario = $horarios[(int) $medico['id_empleado']] ?? [];
+                    $gruposHorario = $horarios[(int) ($medico['id_empleado'] ?? 0)] ?? [];
                 ?>
                     <div class="col-md-6 col-lg-4">
-                        <div class="medico">
-                            <span class="avatar avatar-grande"><?= e($iniciales) ?></span>
+                        <article class="medico">
+                            <span class="avatar avatar-grande" aria-hidden="true"><?= e($iniciales) ?></span>
                             <h3><?= e($nombreCompleto) ?></h3>
-                            <span class="medico-esp"><?= e($esp['nombre']) ?></span>
+                            <span class="medico-esp"><?= e($nombreEsp) ?></span>
                             <?php if (!empty($medico['descripcion_publica'])): ?>
-                                <p><?= e($medico['descripcion_publica']) ?></p>
+                                <p><?= e((string) $medico['descripcion_publica']) ?></p>
                             <?php endif; ?>
                             <div class="esp-horarios">
                                 <?php if (count($gruposHorario) === 0): ?>
-                                    <span class="dias-chip"><i class="bi bi-calendar-check"></i> Horario por confirmar</span>
+                                    <span class="dias-chip"><i class="bi bi-calendar-check" aria-hidden="true"></i> Horario por confirmar</span>
                                 <?php else: ?>
                                     <?php foreach ($gruposHorario as $clave => $dias):
-                                        [$desde, $hasta] = explode('|', $clave);
+                                        if (!str_contains((string) $clave, '|') || !is_array($dias)) {
+                                            continue;
+                                        }
+                                        [$desde, $hasta] = explode('|', (string) $clave, 2);
+                                        $textoDias = textoDias($dias);
+                                        if ($textoDias === '') {
+                                            continue;
+                                        }
                                     ?>
-                                        <span class="dias-chip"><i class="bi bi-calendar-check"></i> <?= e(textoDias($dias)) ?> · <?= e($desde) ?> – <?= e($hasta) ?></span>
+                                        <span class="dias-chip"><i class="bi bi-calendar-check" aria-hidden="true"></i> <?= e($textoDias) ?> · <?= e($desde) ?> – <?= e($hasta) ?></span>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </div>
-                        </div>
+                        </article>
                     </div>
                 <?php endforeach; ?>
             </div>

@@ -1,11 +1,12 @@
 <?php
-$rutaBase = $rutaBase ?? '';
-$pagina = $pagina ?? '';
+$rutaBase = (string) ($rutaBase ?? '');
+$pagina = (string) ($pagina ?? '');
 ?>
+<a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
 <header>
-    <nav class="navbar navbar-expand-md container-fluid px-4 py-3">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="<?= $rutaBase ?>index.php">
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" role="img">
+    <nav class="navbar navbar-expand-md container-fluid px-4 py-3" aria-label="Navegación principal">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="<?= htmlspecialchars($rutaBase . 'index.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false">
                 <rect width="40" height="40" rx="10" fill="#0B4A82"/>
                 <path d="M17 10h6v7h7v6h-7v7h-6v-7h-7v-6h7v-7z" fill="#FFFFFF"/>
             </svg>
@@ -16,12 +17,12 @@ $pagina = $pagina ?? '';
         </button>
         <div class="collapse navbar-collapse justify-content-end" id="menuPrincipal">
             <ul class="navbar-nav align-items-md-center gap-1">
-                <li class="nav-item"><a class="nav-link<?= $pagina === 'inicio' ? ' active' : '' ?>" href="<?= $rutaBase ?>index.php"<?= $pagina === 'inicio' ? ' aria-current="page"' : '' ?>>Inicio</a></li>
-                <li class="nav-item"><a class="nav-link<?= $pagina === 'especialidades' ? ' active' : '' ?>" href="<?= $rutaBase ?>pages/public/especialidades.php"<?= $pagina === 'especialidades' ? ' aria-current="page"' : '' ?>>Especialidades</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= $rutaBase ?>index.php#servicios">Servicios</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= $rutaBase ?>index.php#ubicacion">Quiénes somos</a></li>
-                <li class="nav-item"><a class="nav-link<?= $pagina === 'consejos' ? ' active' : '' ?>" href="<?= $rutaBase ?>pages/public/consejos.php"<?= $pagina === 'consejos' ? ' aria-current="page"' : '' ?>>Consejos y noticias</a></li>
-                <li class="nav-item ms-md-2"><a class="btn btn-outline-primary d-flex align-items-center" style="height: 44px" href="<?= $rutaBase ?>pages/public/login.php">Acceso del personal</a></li>
+                <li class="nav-item"><a class="nav-link<?= $pagina === 'inicio' ? ' active' : '' ?>" href="<?= htmlspecialchars($rutaBase . 'index.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'inicio' ? ' aria-current="page"' : '' ?>>Inicio</a></li>
+                <li class="nav-item"><a class="nav-link<?= $pagina === 'especialidades' ? ' active' : '' ?>" href="<?= htmlspecialchars($rutaBase . 'pages/public/especialidades.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'especialidades' ? ' aria-current="page"' : '' ?>>Especialidades</a></li>
+                <li class="nav-item"><a class="nav-link" href="<?= htmlspecialchars($rutaBase . 'index.php#servicios', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Servicios</a></li>
+                <li class="nav-item"><a class="nav-link" href="<?= htmlspecialchars($rutaBase . 'index.php#ubicacion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Quiénes somos</a></li>
+                <li class="nav-item"><a class="nav-link<?= $pagina === 'consejos' ? ' active' : '' ?>" href="<?= htmlspecialchars($rutaBase . 'pages/public/consejos.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'consejos' ? ' aria-current="page"' : '' ?>>Consejos y noticias</a></li>
+                <li class="nav-item ms-md-2"><a class="btn btn-outline-primary d-flex align-items-center" style="height: 44px" href="<?= htmlspecialchars($rutaBase . 'pages/public/login.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'login' ? ' aria-current="page"' : '' ?>>Acceso del personal</a></li>
             </ul>
         </div>
     </nav>
