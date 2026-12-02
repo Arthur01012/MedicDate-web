@@ -3,11 +3,6 @@ declare(strict_types=1);
 
 date_default_timezone_set('America/Mexico_City');
 
-/**
- * Funciones auxiliares 100% procedimentales para renderizado PHP-First
- * (escape seguro, formato de fechas en español, badges y paginación de 20 elementos).
- */
-
 if (!function_exists('e')) {
     function e($texto): string
     {

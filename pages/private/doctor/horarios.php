@@ -8,9 +8,6 @@ require_once __DIR__ . '/../../../includes/helpers_vista.php';
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 
-// =========================================================================
-// PROCESAMIENTO POST (HORARIOS REGULARES Y BLOQUEOS DE HORARIO) — CSRF+PRG
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
 
@@ -76,9 +73,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE HORARIOS, BLOQUEOS Y CONSULTORIOS
-// =========================================================================
 $respDatos = consumirEndpointApi('priv_doc/gestionar_horarios.php', 'GET', [], null, $tokenApi);
 $horarios     = ($respDatos['ok'] && is_array($respDatos['datos']['horarios'] ?? null)) ? $respDatos['datos']['horarios'] : [];
 $bloqueos     = ($respDatos['ok'] && is_array($respDatos['datos']['bloqueos'] ?? null)) ? $respDatos['datos']['bloqueos'] : [];
@@ -173,7 +167,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
                 <div class="alerta-err"><?= e($error) ?></div>
             <?php endif; ?>
 
-            <!-- SECCIÓN 1: BLOQUEOS DE HORARIO -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
                     <div>
@@ -230,7 +223,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
                 </div>
             </div>
 
-            <!-- SECCIÓN 2: HORARIOS REGULARES DE ATENCIÓN -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
                     <div>
@@ -294,7 +286,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
         </div>
     </div>
 
-    <!-- MODAL: AGREGAR / EDITAR BLOQUEO DE HORARIO (SOLO AGENDA PERSONAL) -->
     <div class="modal-backdrop <?= ($editarBloqueo || $abrirModalBloqSlot) ? 'on' : '' ?>" id="modalBloqueo" role="dialog" aria-modal="true" aria-labelledby="tituloModalBloq">
         <div class="mc">
             <h3 id="tituloModalBloq"><?= $editarBloqueo ? 'Editar bloqueo de horario' : 'Nuevo bloqueo de horario' ?></h3>
@@ -328,7 +319,6 @@ $diasSemana = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 
         </div>
     </div>
 
-    <!-- MODAL: AGREGAR / EDITAR HORARIO REGULAR -->
     <div class="modal-backdrop <?= $editarHorario ? 'on' : '' ?>" id="modalHorario" role="dialog" aria-modal="true" aria-labelledby="tituloModalHor">
         <div class="mc">
             <h3 id="tituloModalHor"><?= $editarHorario ? 'Editar horario regular' : 'Agregar horario de atención' ?></h3>

@@ -1,9 +1,3 @@
-/**
- * Lógica de interfaz exclusiva para Mi Agenda y Horarios del Médico (PHP-First):
- *  - Desplazamiento horizontal de bloques de disponibilidad
- *  - Actualización reactiva automática de filtros de fecha y estado
- *  - Confirmación de incidencias y cierre de modales con Escape
- */
 (function initAgendaDoctorUi() {
   'use strict';
 

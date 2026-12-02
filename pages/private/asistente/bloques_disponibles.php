@@ -1,12 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Puente interno de solo lectura para consultar bloques horarios disponibles
- * al cambiar médico o fecha en el modal de Reagendar cita (Asistente / Administrador).
- * No accede directamente a BD ni expone el token de sesión al cliente.
- */
-
 require_once __DIR__ . '/../../../includes/sesion.php';
 
 $sesion = exigirSesionJsonInterna(['asistente', 'administrador']);

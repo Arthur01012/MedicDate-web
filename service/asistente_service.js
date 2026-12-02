@@ -1,9 +1,3 @@
-/**
- * Servicio del perfil Asistente (SOLO LECTURA)
- * Consume:
- *  - apisWeb/apis_asist/agenda_general.php
- *  - apisWeb/apis_asist/ficha_pacientes.php
- */
 (function (global) {
   'use strict';
 

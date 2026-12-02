@@ -12,9 +12,6 @@ $busqueda  = trim((string) ($_GET['busqueda'] ?? ''));
 $paginaSol = max(1, (int) ($_GET['pag'] ?? 1));
 $filtrosBase = ['busqueda' => $busqueda];
 
-// =========================================================================
-// PROCESAMIENTO POST (GUARDAR ALERGIAS/NOTAS O MARCAR CANCELÓ/NO ASISTIÓ)
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
 
@@ -50,9 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE MIS PACIENTES (CON CURP) Y PAGINACIÓN 20/PÁGINA
-// =========================================================================
 $respLista = consumirEndpointApi('priv_doc/cargar_pacientes.php', 'GET', ['busqueda' => $busqueda], null, $tokenApi);
 $pacientes = ($respLista['ok'] && is_array($respLista['datos']['pacientes'] ?? null))
     ? $respLista['datos']['pacientes']
@@ -63,7 +57,6 @@ if (!$respLista['ok'] && $error === '') {
 
 $paginacion = paginarArreglo($pacientes, $paginaSol, 20);
 
-// Detalle e historial de un paciente (?ver=ID)
 $verPac = null;
 $verHistorial = [];
 $verResumen = [];
@@ -191,7 +184,6 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
         </div>
     </div>
 
-    <!-- MODAL: EXPEDIENTE E HISTORIAL DEL PACIENTE CON EL MÉDICO -->
     <?php if ($verPac): ?>
         <div class="modal-backdrop on" id="modalHistorial" role="dialog" aria-modal="true" aria-labelledby="tituloDocHistPac">
             <div class="mc mc-lg">
@@ -212,7 +204,6 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
                     <span class="badge b-ambar">No asistió: <?= (int) ($verResumen['inasistencias'] ?? 0) ?></span>
                 </div>
 
-                <!-- Alergias y notas médicas editables -->
                 <div class="sec-form">Alergias y notas médicas del paciente</div>
                 <form method="post" action="mis_pasientes.php">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -231,7 +222,6 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
                     <button type="submit" class="btn btn-p btn-s">Guardar expediente</button>
                 </form>
 
-                <!-- Historial de citas con acciones rápidas -->
                 <div class="sec-form">Historial de citas contigo</div>
                 <?php if (count($verHistorial) === 0): ?>
                     <p style="font-size:14px;color:var(--suave)">Sin citas registradas.</p>

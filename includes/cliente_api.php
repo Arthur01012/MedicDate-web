@@ -3,16 +3,8 @@ declare(strict_types=1);
 
 date_default_timezone_set('America/Mexico_City');
 
-/**
- * Cliente HTTP 100% procedimental para consumir los endpoints de medicDateApis/apisWeb.
- * MedicDate-web NO contiene conexiones directas a la base de datos.
- */
-
 const MEDICDATE_API_BASE_DEFECTO = 'https://medicdate.innego.net/web/apis/medicdate';
 
-/**
- * Obtiene la URL base de las APIs web.
- */
 function obtenerBaseApiWeb(): string
 {
     $env = getenv('MEDICDATE_API_BASE');
@@ -22,16 +14,6 @@ function obtenerBaseApiWeb(): string
     return MEDICDATE_API_BASE_DEFECTO;
 }
 
-/**
- * Ejecuta una petición HTTP procedimental contra un endpoint de apisWeb.
- *
- * @param string $rutaRelativa Ruta relativa al endpoint (ej. 'auth/login.php', 'portal/hero.php')
- * @param string $metodo Método HTTP ('GET', 'POST', etc.)
- * @param array<string, mixed> $parametros Parámetros query string
- * @param array<string, mixed>|null $cuerpo Payload JSON para POST/PUT/DELETE
- * @param string|null $token Token Bearer de sesión
- * @return array{ok: bool, status: int, datos: array<string, mixed>, error: string}
- */
 function consumirEndpointApi(
     string $rutaRelativa,
     string $metodo = 'GET',

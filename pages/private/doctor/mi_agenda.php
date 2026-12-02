@@ -8,7 +8,6 @@ require_once __DIR__ . '/../../../includes/helpers_vista.php';
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 
-// Parámetros GET
 $fechaDesde   = trim((string) ($_GET['fecha_desde'] ?? ''));
 $fechaHasta   = trim((string) ($_GET['fecha_hasta'] ?? ''));
 $lapso        = strtolower(trim((string) ($_GET['lapso'] ?? (($fechaDesde !== '' || $fechaHasta !== '') ? 'todas' : 'hoy'))));
@@ -24,9 +23,6 @@ $filtrosBase = [
     'disp_fecha'  => $dispFecha,
 ];
 
-// =========================================================================
-// PROCESAMIENTO POST (NOTAS / ATENDER / CANCELAR / INASISTENCIA) — CSRF+PRG
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
     $retornoQuery = trim((string) ($_POST['retorno_query'] ?? ''));
@@ -52,9 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE AGENDA DEL MÉDICO Y DISPONIBILIDAD DEL DÍA
-// =========================================================================
 $paramsAgenda = [];
 if ($fechaDesde !== '') $paramsAgenda['fecha_desde'] = $fechaDesde;
 if ($fechaHasta !== '') $paramsAgenda['fecha_hasta'] = $fechaHasta;
@@ -71,12 +64,10 @@ if (!$respAgenda['ok'] && $error === '') {
 
 $paginacion = paginarArreglo($citas, $paginaSol, 20);
 
-// Disponibilidad propia (misma cuadrícula que asistente)
 $respDisp = consumirEndpointApi('apis_asist/disponibilidad.php', 'GET', ['fecha' => $dispFecha], null, $tokenApi);
 $disponibilidad = $respDisp['ok'] && is_array($respDisp['datos'] ?? null) ? $respDisp['datos'] : null;
 $errorDisp = !$respDisp['ok'] ? ($respDisp['error'] !== '' ? $respDisp['error'] : 'No se pudo consultar tu disponibilidad.') : '';
 
-// Detalle de cita si viene ?ver_cita=ID
 $citaDetalle = null;
 $idVerCita = (int) ($_GET['ver_cita'] ?? 0);
 if ($idVerCita > 0) {
@@ -125,7 +116,6 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                 <div class="alerta-err"><?= e($error) ?></div>
             <?php endif; ?>
 
-            <!-- PANEL 1: DISPONIBILIDAD DE MI JORNADA -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <div>
@@ -231,7 +221,6 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                 <?php endif; ?>
             </div>
 
-            <!-- PANEL 2: LISTADO DE CITAS CON RANGO DE FECHAS Y PAGINACIÓN 20/PÁGINA -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <h2 style="font-size:20px">Mis citas</h2>
@@ -318,7 +307,6 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
         </div>
     </div>
 
-    <!-- MODAL: ATENCIÓN DE CITA DEL MÉDICO (NOTAS, ATENDIDA, CANCELÓ, NO ASISTIÓ) -->
     <?php if ($citaDetalle): ?>
         <div class="modal-backdrop on" id="modalCita" role="dialog" aria-modal="true" aria-labelledby="tituloModalDocCita">
             <div class="mc mc-lg">

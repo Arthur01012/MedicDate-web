@@ -17,9 +17,6 @@ $filtrosBase = [
     'estado'   => $estadoFiltro,
 ];
 
-// =========================================================================
-// PROCESAMIENTO POST (GUARDAR PACIENTE / MARCAR CANCELÓ O NO ASISTIÓ)
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
 
@@ -78,9 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE LISTADO Y CATÁLOGO DE MUNICIPIOS
-// =========================================================================
 $respLista = consumirEndpointApi('apis_asist/ficha_pacientes.php', 'GET', [
     'busqueda' => $busqueda,
     'estado'   => $estadoFiltro,
@@ -95,7 +89,6 @@ if (!$respLista['ok'] && $error === '') {
 
 $paginacion = paginarArreglo($pacientes, $paginaSol, 20);
 
-// Modo edición (?editar=ID)
 $editarPac = null;
 $idEditar = (int) ($_GET['editar'] ?? 0);
 if ($idEditar > 0) {
@@ -105,7 +98,6 @@ if ($idEditar > 0) {
     }
 }
 
-// Modo historial (?ver=ID)
 $verPac = null;
 $verCitas = [];
 $verResumen = [];
@@ -270,7 +262,6 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
         </div>
     </div>
 
-    <!-- MODAL: REGISTRAR / EDITAR PACIENTE (PARIDAD ESCRITORIO V1) -->
     <div class="modal-backdrop <?= $editarPac ? 'on' : '' ?>" id="modalFormPaciente" role="dialog" aria-modal="true" aria-labelledby="tituloFormPac">
         <div class="mc mc-lg">
             <h3 id="tituloFormPac"><?= $editarPac ? 'Editar datos del paciente' : 'Registrar nuevo paciente' ?></h3>
@@ -392,7 +383,6 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
         </div>
     </div>
 
-    <!-- MODAL: FICHA E HISTORIAL DE CITAS DEL PACIENTE -->
     <?php if ($verPac): ?>
         <div class="modal-backdrop on" id="modalHistorial" role="dialog" aria-modal="true" aria-labelledby="tituloHistPac">
             <div class="mc mc-lg">

@@ -1,9 +1,3 @@
-/**
- * Lógica de interfaz exclusiva para Pacientes del Asistente (PHP-First):
- *  - Búsqueda y filtro reactivo automático con restauración de foco
- *  - Normalización de CURP en mayúsculas
- *  - Confirmación de incidencias y cierre con Escape
- */
 (function initPacientesAsistenteUi() {
   'use strict';
 

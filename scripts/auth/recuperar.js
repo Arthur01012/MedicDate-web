@@ -1,7 +1,6 @@
 (function inicializarRecuperarContrasena() {
     'use strict';
 
-    // Solo navegación visual entre pasos, sin conectar a ninguna API todavía.
     const TEXTOS_PASO = {
         1: { paso: 'Paso 1 de 3', subtitulo: 'Escribe el correo de tu cuenta.' },
         2: { paso: 'Paso 2 de 3', subtitulo: 'Responde tu pregunta secreta.' },

@@ -1,7 +1,3 @@
-/* =====================================================================
-   MedicDate Web — Estilos públicos de Consejos de salud y noticias
-   Alineado con las capturas del prototipo (tarjetas, filtros y detalle)
-   ===================================================================== */
 .consejos-banda {
   background: var(--superficie-alta, #DCE6F1);
   border-bottom: 1px solid var(--linea, #C3CDD8);

@@ -14,7 +14,6 @@ $error      = '';
 $abrirModal = false;
 $enviado    = null;
 
-// ---------- Guardar (agregar o editar) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     $id        = (int) ($_POST['id_resena'] ?? 0);
     $autor     = trim((string) ($_POST['nombre_autor'] ?? ''));
@@ -61,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     ];
 }
 
-// ---------- Eliminar ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -80,7 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
     }
 }
 
-// ---------- Datos de la pantalla ----------
 $respLista = consumirEndpointApi('portal/resenas.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
 $resenas = ($respLista['ok'] && is_array($respLista['datos']['resenas'] ?? null))
     ? $respLista['datos']['resenas']
@@ -205,7 +202,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: agregar / editar reseña -->
     <div class="modal-backdrop<?= $abrirModal ? ' on' : '' ?>" id="modalResena" role="dialog" aria-modal="true" aria-labelledby="modalResenaTitulo">
         <div class="mc">
             <h3 id="modalResenaTitulo"><?= (int) $form['id_resena'] > 0 ? 'Editar reseña' : 'Agregar reseña' ?></h3>
@@ -248,7 +244,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: confirmar eliminación -->
     <?php if ($eliminar): ?>
         <div class="modal-backdrop" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
             <div class="mc" style="max-width:420px">

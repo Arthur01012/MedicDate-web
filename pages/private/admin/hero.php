@@ -7,7 +7,6 @@ $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 $enviado  = null;
 
-// Guardar (agregar o editar)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -26,7 +25,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
             $error = 'Escribe el título.';
         }
 
-        // Subir imagen con validación de error, extensión, tamaño y MIME real (fail-closed)
         $archivoSubidoNuevo = null;
         if ($error === '' && !empty($_FILES['imagen']['name'])) {
             $codigoErrorArchivo = (int) ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE);
@@ -124,7 +122,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
     }
 }
 
-// Eliminar
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -143,7 +140,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
     }
 }
 
-// Datos de la pantalla
 $respSlides = consumirEndpointApi('portal/hero.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
 $slides = ($respSlides['ok'] && is_array($respSlides['datos']['slides'] ?? null))
     ? $respSlides['datos']['slides']
@@ -269,7 +265,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: agregar / editar imagen del hero -->
     <div class="modal-backdrop" id="modalSlide" role="dialog" aria-modal="true" aria-labelledby="modalSlideTitulo">
         <div class="mc">
             <h3 id="modalSlideTitulo"><?= $editar ? 'Editar imagen del hero' : 'Agregar imagen del hero' ?></h3>
@@ -326,7 +321,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: confirmar eliminación -->
     <?php if ($eliminar): ?>
         <div class="modal-backdrop" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
             <div class="mc" style="max-width:420px">

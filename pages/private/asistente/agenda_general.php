@@ -8,7 +8,6 @@ require_once __DIR__ . '/../../../includes/helpers_vista.php';
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 
-// Parámetros GET actuales (por defecto carga únicamente las citas de HOY para óptimo rendimiento)
 $fechaDesde     = trim((string) ($_GET['fecha_desde'] ?? ''));
 $fechaHasta     = trim((string) ($_GET['fecha_hasta'] ?? ''));
 $lapsoRaw       = strtolower(trim((string) ($_GET['lapso'] ?? '')));
@@ -34,9 +33,6 @@ $filtrosBase = [
     'disp_fecha'      => $dispFecha,
 ];
 
-// =========================================================================
-// PROCESAMIENTO POST (CAMBIAR ESTADO / REAGENDAR / CREAR CITA) — CSRF + PRG
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
     $retornoQuery = trim((string) ($_POST['retorno_query'] ?? ''));
@@ -78,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ], $tokenApi);
 
             if ($resp['ok']) {
-                // Actualizar vista de disponibilidad al médico y fecha recién reagendados
+
                 $filtrosRedir = $filtrosBase;
                 if ($medicoReag > 0) {
                     $filtrosRedir['disp_medico'] = $medicoReag;
@@ -114,9 +110,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE AGENDA GENERAL DESDE API
-// =========================================================================
 $paramsAgenda = [];
 if ($fechaDesde !== '') $paramsAgenda['fecha_desde'] = $fechaDesde;
 if ($fechaHasta !== '') $paramsAgenda['fecha_hasta'] = $fechaHasta;
@@ -132,7 +125,6 @@ $medicos        = is_array($respAgenda['datos']['medicos'] ?? null) ? $respAgend
 $tiposAtencion  = is_array($respAgenda['datos']['tipos_atencion'] ?? null) ? $respAgenda['datos']['tipos_atencion'] : [];
 $citas          = is_array($respAgenda['datos']['citas'] ?? null) ? $respAgenda['datos']['citas'] : [];
 
-// Filtrado dependiente Especialidad -> Médicos en servidor (si el médico elegido no pertenece a la especialidad, restablecer)
 $medicosDeEspecialidad = $medicos;
 if ($idEspecialidad > 0) {
     $medicosDeEspecialidad = array_values(array_filter($medicos, static function (array $m) use ($idEspecialidad): bool {
@@ -164,7 +156,6 @@ if (!$respAgenda['ok'] && $error === '') {
 
 $paginacion = paginarArreglo($citas, $paginaSol, 20);
 
-// Si hay médico seleccionado en el panel de disponibilidad, cargar sus espacios del día
 $disponibilidad = null;
 $errorDisp = '';
 if ($dispMedico === 0 && count($medicos) > 0) {
@@ -183,13 +174,11 @@ if ($dispMedico > 0) {
     }
 }
 
-// Catálogo de pacientes activos para agendar desde espacio libre
 $respPacs = consumirEndpointApi('apis_asist/ficha_pacientes.php', 'GET', ['estado' => 'activo'], null, $tokenApi);
 $pacientesActivos = ($respPacs['ok'] && is_array($respPacs['datos']['pacientes'] ?? null))
     ? $respPacs['datos']['pacientes']
     : [];
 
-// Detalle de cita si viene ?ver_cita=ID (+ precarga de bloques definidos para reagendar)
 $citaDetalle = null;
 $bloquesReagIniciales = [];
 $idVerCita = (int) ($_GET['ver_cita'] ?? ($_POST['id_cita'] ?? 0));
@@ -248,7 +237,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 <div class="alerta-err"><?= e($error) ?></div>
             <?php endif; ?>
 
-            <!-- KPIs de resumen -->
             <div class="resu">
                 <div class="card"><b><?= (int) ($resumen['citas_hoy'] ?? 0) ?></b><span>Citas de hoy</span></div>
                 <div class="card"><b><?= (int) ($resumen['programadas'] ?? 0) ?></b><span>Programadas</span></div>
@@ -256,7 +244,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 <div class="card"><b><?= (int) ($resumen['medicos'] ?? 0) ?></b><span>Médicos activos</span></div>
             </div>
 
-            <!-- PANEL 1: DISPONIBILIDAD POR MÉDICO (FILA HORIZONTAL DESLIZABLE) -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <div>
@@ -380,7 +367,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 <?php endif; ?>
             </div>
 
-            <!-- PANEL 2: LISTADO DE CITAS (HOY POR DEFECTO, FILTROS AUTOMÁTICOS Y ESPECIALIDAD -> MÉDICOS) -->
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <h2 style="font-size:20px">Listado de citas</h2>
@@ -436,7 +422,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                                 </option>
                             <?php endforeach; ?>
                         </select>
-                        <!-- Catálogo oculto para filtrado reactivo instantáneo en JS -->
+
                         <template id="tplCatalogoMedicos">
                             <?php foreach ($medicos as $m):
                                 $espIdsMed = is_array($m['especialidad_ids'] ?? null) ? array_map('intval', $m['especialidad_ids']) : [];
@@ -514,7 +500,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
         </div>
     </div>
 
-    <!-- MODAL: DETALLE DE CITA + CAMBIO DE ESTADO + REAGENDAMIENTO POR BLOQUES + HISTORIAL -->
     <?php if ($citaDetalle): ?>
         <div class="modal-backdrop on" id="modalCita" role="dialog" aria-modal="true" aria-labelledby="tituloModalCita">
             <div class="mc mc-lg">
@@ -548,7 +533,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <?php endif; ?>
                 </div>
 
-                <!-- Sub-sección: Cambiar estado -->
                 <div class="sec-form">Cambiar estado de la cita</div>
                 <form method="post" action="agenda_general.php">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -583,7 +567,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <button type="submit" class="btn btn-p btn-s">Actualizar estado</button>
                 </form>
 
-                <!-- Sub-sección: Reagendar por bloques definidos (homologada con app móvil) -->
                 <?php if ($citaDetalle['estado'] !== 'completada'): ?>
                     <div class="sec-form">Reagendar cita (selecciona un bloque disponible)</div>
                     <form method="post" action="agenda_general.php" id="formReagendarCita" data-excluir-cita="<?= (int) $citaDetalle['id_cita'] ?>">
@@ -648,7 +631,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     </form>
                 <?php endif; ?>
 
-                <!-- Historial de movimientos de la cita -->
                 <?php $histCita = is_array($citaDetalle['historial'] ?? null) ? $citaDetalle['historial'] : []; ?>
                 <div class="sec-form">Historial de cambios (<?= count($histCita) ?>)</div>
                 <?php if (count($histCita) === 0): ?>
@@ -679,7 +661,6 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
         </div>
     <?php endif; ?>
 
-    <!-- MODAL: AGENDAR CITA DESDE UN ESPACIO LIBRE -->
     <div class="modal-backdrop" id="modalCrearCita" role="dialog" aria-modal="true" aria-labelledby="tituloCrearCita">
         <div class="mc mc-lg">
             <h3 id="tituloCrearCita">Agendar cita en espacio disponible</h3>

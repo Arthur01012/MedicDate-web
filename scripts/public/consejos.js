@@ -1,8 +1,3 @@
-/**
- * Lógica ligera de interfaz para la página pública de Consejos y Noticias (PHP-First).
- * Si una imagen remota aún no existe en este entorno, muestra suavemente la franja superior de color
- * manteniendo intacto el diseño de la tarjeta.
- */
 (function initPublicConsejosUi() {
   'use strict';
 

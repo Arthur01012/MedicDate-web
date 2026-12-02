@@ -1,8 +1,3 @@
-/**
- * Lógica de interfaz exclusiva para Mis Pacientes del Médico (PHP-First):
- *  - Búsqueda reactiva automática con restauración de foco
- *  - Confirmación de incidencias y cierre con Escape
- */
 (function initPacientesDoctorUi() {
   'use strict';
 

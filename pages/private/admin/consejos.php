@@ -36,9 +36,6 @@ function badgeEstadoPublicacionHtml(string $estadoBd, string $etiqueta): string
     return '<span class="badge ' . $cls . '">' . e($etiqueta) . '</span>';
 }
 
-// =========================================================================
-// PROCESAMIENTO POST (CSRF + PRG)
-// =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
 
@@ -117,7 +114,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Escribe el contenido de la publicación.';
         }
 
-        // Subida segura de imagen en img/noticias/ (mismo nivel que img/hero/)
         $archivoSubidoNuevo = null;
         if ($error === '' && !empty($_FILES['imagen']['name'])) {
             $codigoErr = (int) ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE);
@@ -202,7 +198,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la publicación.';
         }
 
-        // Conservar valores del formulario e imagen_actual ante cualquier error para no perder la ruta
         $abrirModalForm = true;
         $enviado = [
             'id_contenido'            => $idContenido,
@@ -218,9 +213,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =========================================================================
-// CARGA DE DATOS DESDE API (MODO ADMIN)
-// =========================================================================
 $filtroTipo = trim((string) ($_GET['tipo'] ?? ''));
 $paginaSol  = max(1, (int) ($_GET['pag'] ?? 1));
 
@@ -333,7 +325,6 @@ $csrf = tokenCsrf();
                     </div>
                 </div>
 
-                <!-- Filtros por tipo de publicación -->
                 <div class="filtro" style="margin-bottom:16px">
                     <a class="fbtn <?= $filtroTipo === '' ? 'on' : '' ?>" href="consejos.php">Todos</a>
                     <?php foreach ($tiposPublicacionTodos as $tp): ?>
@@ -398,7 +389,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Modal: Agregar / Editar publicación -->
     <div class="modal-backdrop <?= ($editar !== null || $abrirModalForm) ? 'on' : '' ?>" id="modalPublicacion" role="dialog" aria-modal="true" aria-labelledby="tituloModalPublicacion">
         <div class="mc mc-lg">
             <h3 id="tituloModalPublicacion"><?= (int) $form['id_contenido'] > 0 ? 'Editar publicación' : 'Agregar publicación' ?></h3>
@@ -489,7 +479,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Modal: Gestionar tipos de publicación dinámicos (con opción de Desactivar y Reactivar) -->
     <div class="modal-backdrop" id="modalTipos" role="dialog" aria-modal="true" aria-labelledby="tituloModalTipos">
         <div class="mc">
             <h3 id="tituloModalTipos">Tipos de publicación</h3>
@@ -549,7 +538,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Modal: Confirmar eliminación -->
     <?php if ($eliminar): ?>
         <div class="modal-backdrop on" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="tituloEliminarPub">
             <div class="mc" style="max-width:440px">

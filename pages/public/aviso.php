@@ -9,7 +9,6 @@ $aviso = ($respAviso['ok'] && is_array($respAviso['datos']['aviso'] ?? null))
     ? $respAviso['datos']['aviso']
     : null;
 
-// Los párrafos se separan con una línea en blanco
 $parrafos = [];
 if ($aviso && trim((string) ($aviso['texto'] ?? '')) !== '') {
     $parrafos = preg_split('/(?:\r?\n){2,}/', trim((string) $aviso['texto'])) ?: [];
