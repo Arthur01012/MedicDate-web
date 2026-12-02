@@ -1,15 +1,9 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Helpers procedimentales de sesión persistente en cookie segura, CSRF y sincronización con apisWeb.
- * Inspirado en aplicaciones-web/parcial_3/config/seguridad.php, adaptado para persistencia
- * en cookie first-party sincronizada con sesion_usuario.fecha_expiracion.
- */
-
 require_once __DIR__ . '/cliente_api.php';
 
-const DURACION_SESION_WEB = 43200; // 12 horas (sincronizado con sesion_usuario)
+const DURACION_SESION_WEB = 43200;
 const COOKIE_TOKEN_WEB = 'medicdate_token';
 const INTERVALO_REVALIDACION_SEG = 60;
 
@@ -184,11 +178,6 @@ function construirPayloadSesionWeb(): array
     ];
 }
 
-/**
- * Sincroniza el estado de la sesión actual con apisWeb/auth/sesion.php.
- * Actualiza nombre, rol, estado y extiende la cookie persistente.
- * Si la sesión fue revocada, expiró o el usuario fue desactivado, cierra sesión.
- */
 function sincronizarSesionConApi(bool $forzar = false): ?array
 {
     iniciarSesionSegura();
@@ -213,13 +202,11 @@ function sincronizarSesionConApi(bool $forzar = false): ?array
         return guardarSesionWeb($resp['datos']['usuario'], $datosSesion, false);
     }
 
-    // Si la API rechazó explícitamente la sesión o el usuario/empleado está inactivo, cerrar sesión
     if (in_array($resp['status'], [401, 403], true)) {
         cerrarSesionWeb(false);
         return null;
     }
 
-    // Error temporal de red/API: si ya había sesión local válida con token, no expulsar por un fallo transitorio
     if ($tieneSesionLocal) {
         return construirPayloadSesionWeb();
     }
@@ -243,7 +230,6 @@ function tieneRolAutorizadoWeb(array $sesion, array $rolesPermitidos): bool
         return true;
     }
 
-    // Un administrador también puede acceder a vistas de asistente
     if (in_array('asistente', $permitidos, true) && in_array('administrador', $rolesUsuario, true)) {
         return true;
     }
@@ -340,10 +326,6 @@ function cerrarSesionWeb(bool $revocarEnApi = true): void
     }
 }
 
-/**
- * Exige una sesión autorizada para endpoints PHP internos (como utils/filtros/*.php)
- * cuando son invocados directamente por HTTP.
- */
 function exigirSesionJsonInterna(array $rolesPermitidos = ['administrador', 'medico', 'asistente']): array
 {
     $sesion = sincronizarSesionConApi(false);

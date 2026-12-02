@@ -1,14 +1,6 @@
-/**
- * Lógica de interfaz para Agenda General del Asistente (PHP-First):
- *  - Desplazamiento horizontal de slots disponibles
- *  - Filtros reactivos automáticos y filtro dependiente Especialidad -> Médicos
- *  - Selección de bloques horarios definidos para reagendar (homologada con app móvil)
- *  - Modal para agendar desde un espacio libre y filtrado rápido de pacientes por CURP/nombre
- */
 (function initAgendaAsistenteUi() {
   'use strict';
 
-  // 1. Botones de desplazamiento horizontal en la fila de slots
   document.querySelectorAll('.disp-nav-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const sel = btn.getAttribute('data-scroll-target');
@@ -20,7 +12,6 @@
     });
   });
 
-  // 2. Filtros reactivos automáticos + dependencia Especialidad -> Médicos
   const formDisp = document.getElementById('formDisponibilidad');
   if (formDisp) {
     formDisp.querySelectorAll('select, input[type="date"]').forEach(function (el) {
@@ -90,7 +81,6 @@
     });
   }
 
-  // 3. Reagendamiento por selección de bloques definidos (homologado con app móvil)
   const formReag = document.getElementById('formReagendarCita');
   const selReagMed = document.getElementById('reagMedico');
   const inpReagFecha = document.getElementById('reagFecha');
@@ -204,7 +194,6 @@
     });
   }
 
-  // 4. Modal Agendar desde espacio libre + filtro local de pacientes por CURP/nombre
   const modalCrear = document.getElementById('modalCrearCita');
   const btnCerrarCrear = document.getElementById('btnCerrarModalCrear');
   const resumenSlot = document.getElementById('resumenSlotSeleccionado');

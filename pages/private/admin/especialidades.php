@@ -10,7 +10,6 @@ $error      = '';
 $abrirModal = false;
 $enviado    = null;
 
-// ---------- Procesamiento POST (CSRF + PRG) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = strtolower(trim((string) ($_POST['accion'] ?? '')));
 
@@ -82,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---------- Datos de la pantalla ----------
 $respLista = consumirEndpointApi('portal/especialidades.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
 $especialidades = ($respLista['ok'] && is_array($respLista['datos']['especialidades'] ?? null))
     ? $respLista['datos']['especialidades']
@@ -232,7 +230,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: agregar / editar especialidad -->
     <div class="modal-backdrop<?= $modalAbierto ? ' on' : '' ?>" id="modalEspecialidad" role="dialog" aria-modal="true" aria-labelledby="modalEspTitulo">
         <div class="mc">
             <h3 id="modalEspTitulo"><?= (int) $form['id_especialidad'] > 0 ? 'Editar especialidad' : 'Agregar especialidad' ?></h3>
@@ -267,7 +264,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: confirmar eliminación física (solo sin registros asociados) -->
     <?php if ($eliminar): ?>
         <div class="modal-backdrop on" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
             <div class="mc" style="max-width:440px">

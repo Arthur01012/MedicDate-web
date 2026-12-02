@@ -1,8 +1,3 @@
-/**
- * Servicio de acceso del personal
- * Autentica mediante sesion_bridge.php (puente first-party hacia apisWeb/auth/login.php)
- * para establecer la cookie persistente HttpOnly y sincronizar el estado de sesión.
- */
 (function (global) {
   'use strict';
 

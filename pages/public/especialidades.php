@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/cliente_api.php';
 require_once __DIR__ . '/../../includes/helpers_vista.php';
 
-// Solo se muestran las especialidades activas desde el endpoint
 $respEsp = consumirEndpointApi('portal/especialidades.php', 'GET', ['modo' => 'publico']);
 $especialidades = ($respEsp['ok'] && is_array($respEsp['datos']['especialidades'] ?? null))
     ? $respEsp['datos']['especialidades']

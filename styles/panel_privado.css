@@ -57,7 +57,6 @@ button {
   width: 100%;
 }
 
-/* barra superior de cambio rápido de cuentas de la BD */
 #demo {
   background: #101820;
   color: #E6EDF5;
@@ -90,7 +89,6 @@ button {
   background: rgba(255, 255, 255, .28);
 }
 
-/* botones y campos */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -308,7 +306,6 @@ button {
   font-weight: 500;
 }
 
-/* panel privado */
 .priv {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -506,7 +503,6 @@ tbody tr:hover {
   padding: 32px 0;
 }
 
-/* listas de barras (paneles de resumen) */
 .lista-barras {
   display: flex;
   flex-direction: column;
@@ -548,7 +544,6 @@ tbody tr:hover {
   color: var(--texto);
 }
 
-/* accesos rápidos */
 .accesos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -599,7 +594,6 @@ tbody tr:hover {
   }
 }
 
-/* modal y aviso */
 .modal-backdrop,
 #modal {
   position: fixed;
@@ -679,7 +673,6 @@ tbody tr:hover {
   display: none !important;
 }
 
-/* miniatura de color en la tabla del hero */
 .miniatura {
   display: inline-block;
   width: 64px;
@@ -687,7 +680,6 @@ tbody tr:hover {
   border-radius: 8px;
 }
 
-/* paginación de tablas */
 .paginacion {
   display: flex;
   flex-wrap: wrap;
@@ -761,7 +753,6 @@ span.pag-btn.disabled {
   cursor: not-allowed;
 }
 
-/* Badges adicionales (ámbar para programado/inasistencia/aviso y violeta para reagendada) */
 .b-ambar {
   background: #FFE8B3;
   color: #7A4B00;
@@ -772,7 +763,6 @@ span.pag-btn.disabled {
   color: #4E1D94;
 }
 
-/* Alertas de estado PHP */
 .alerta-ok {
   background: #CDE9D6;
   color: #0B3D22;
@@ -799,7 +789,6 @@ span.pag-btn.disabled {
   margin-bottom: 16px;
 }
 
-/* Fila horizontal deslizable de espacios disponibles (Asistente y Médico) */
 .disp-resumen {
   display: flex;
   flex-wrap: wrap;
@@ -884,7 +873,6 @@ span.pag-btn.disabled {
   transition: box-shadow .15s, border-color .15s;
 }
 
-/* Selector horizontal de bloques para reagendar (homologado con app móvil) */
 .bloques-reag-fila {
   display: flex;
   flex-wrap: nowrap;
@@ -1004,7 +992,6 @@ html.js-activo .js-submit-manual {
   flex-wrap: wrap;
 }
 
-/* Modales amplios y grids de formularios */
 .mc.mc-lg {
   max-width: 720px;
 }
@@ -1032,7 +1019,6 @@ html.js-activo .js-submit-manual {
   border-top: 1px solid var(--linea);
 }
 
-/* Historial dentro de modales */
 .hist-lista {
   display: flex;
   flex-direction: column;
@@ -1058,7 +1044,6 @@ html.js-activo .js-submit-manual {
   margin-bottom: 4px;
 }
 
-/* Miniaturas de imágenes de noticias */
 .thumb-noticia {
   width: 68px;
   height: 44px;

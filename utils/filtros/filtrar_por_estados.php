@@ -1,18 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Utilidad de filtro: filtrar citas por estado.
- * Admite estados exactos de BD ('pendiente', 'confirmada', 'en_progreso', 'completada', 'cancelada', 'inasistencia')
- * así como etiquetas visuales del prototipo ('Programada', 'Atendida', 'Cancelada').
- * Puede usarse mediante require_once o invocarse directamente vía HTTP (GET/POST JSON).
- */
-
-/**
- * @param array<int, array<string, mixed>> $citas
- * @param string $estado
- * @return array<int, array<string, mixed>>
- */
 function filtrarCitasPorEstado(array $citas, string $estado = ''): array
 {
     $objetivo = strtolower(trim($estado));

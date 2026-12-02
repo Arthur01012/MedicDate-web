@@ -7,7 +7,6 @@ require_once __DIR__ . '/../../includes/helpers_vista.php';
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-// Si existe una cookie/sesión persistente válida, revalidar y redirigir sin pedir credenciales
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($_GET['cerrada'] ?? '') !== '1') {
     $sesionActiva = sincronizarSesionConApi(false);
     if ($sesionActiva !== null && !empty($sesionActiva['rol'])) {
@@ -76,7 +75,6 @@ require __DIR__ . '/../../includes/header.php';
 <main id="contenido-principal" class="flex-grow-1 d-flex">
     <div class="row g-0 flex-grow-1 w-100 m-0">
 
-        <!-- Lado azul -->
         <div class="col-lg-6 d-none d-lg-flex login-lado">
             <span class="circulo" style="right: -120px; top: -120px; width: 360px; height: 360px"></span>
             <span class="circulo" style="left: -90px; bottom: 90px; width: 260px; height: 260px"></span>
@@ -105,7 +103,6 @@ require __DIR__ . '/../../includes/header.php';
             <span class="position-relative claro" style="font-size: 14px">© 2026 Centro Médico Sagrado Corazón · Huejutla de Reyes, Hgo.</span>
         </div>
 
-        <!-- Formulario -->
         <div class="col-lg-6 d-flex align-items-center justify-content-center login-fondo p-4">
             <div class="login-tarjeta d-flex flex-column gap-4">
                 <div class="d-flex flex-column gap-2">

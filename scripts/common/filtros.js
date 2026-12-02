@@ -1,7 +1,3 @@
-/**
- * Funciones de búsqueda y filtrado del lado cliente para Asistente y Médico.
- * Sincronizadas con los módulos PHP en utils/filtros/.
- */
 (function inicializarFiltros(global) {
   'use strict';
 

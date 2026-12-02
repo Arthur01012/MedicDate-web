@@ -1,18 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Puente de sesión first-party de MedicDate-web.
- * Comunica el navegador con medicDateApis/apisWeb mediante cURL procedimental,
- * manteniendo la sesión persistente exclusivamente en cookie segura (HttpOnly, SameSite=Lax)
- * y $_SESSION en el servidor (nunca expone el token Bearer al navegador).
- *
- * Acciones:
- *  - GET  ?accion=estado : valida y renueva la sesión contra apisWeb/auth/sesion.php
- *  - POST ?accion=login  : requiere CSRF, autentica contra apisWeb/auth/login.php y crea cookie persistente
- *  - POST ?accion=logout : requiere CSRF, revoca token en apisWeb/auth/logout.php y limpia cookies
- */
-
 require_once __DIR__ . '/../../includes/sesion.php';
 
 header('Content-Type: application/json; charset=UTF-8');

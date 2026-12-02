@@ -1,18 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Utilidad de filtro: filtrar citas por lapso de tiempo (hoy, semana, mes, todas)
- * o por una fecha exacta (YYYY-MM-DD).
- * Puede usarse mediante require_once o invocarse directamente vía HTTP (GET/POST JSON).
- */
-
-/**
- * @param array<int, array<string, mixed>> $citas
- * @param string $lapso 'hoy' | 'semana' | 'mes' | 'todas'
- * @param string|null $fechaExacta Formato YYYY-MM-DD
- * @return array<int, array<string, mixed>>
- */
 function filtrarCitasPorLapso(array $citas, string $lapso = 'hoy', ?string $fechaExacta = null): array
 {
     $hoy = new DateTimeImmutable('today');

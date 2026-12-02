@@ -1,9 +1,3 @@
-/**
- * Configuración centralizada de APIs web conectada directamente a:
- *   https://medicdate.innego.net/web/apis/medicdate
- * Autenticación estricta mediante Authorization: Bearer <token> y sincronización
- * de sesión persistente en cookie first-party a través de sesion_bridge.php.
- */
 (function (global) {
   'use strict';
 
@@ -54,7 +48,6 @@
     const tokenCrudo = origenUsuario.token || origenSesion.token || datos.token || '';
     const token = typeof tokenCrudo === 'string' ? tokenCrudo.trim() : '';
 
-    // Token obligatorio para cualquier sesión válida
     if (!Number.isInteger(idUsuario) || idUsuario <= 0 || !rol || token === '') {
       return null;
     }
@@ -120,7 +113,7 @@
       localStorage.removeItem(CLAVE_SESION);
       localStorage.removeItem('medicdate_api_base');
     } catch (_) {
-      // Ignorar si localStorage no está disponible
+
     }
 
     const verificada = obtenerSesion();
@@ -184,7 +177,7 @@
       }
       return sesionActualizada;
     } catch (_) {
-      // Fallback solo si ya existe una sesión válida en sessionStorage y hubo error de red temporal
+
       return obtenerSesion(rolEsperado);
     }
   }
@@ -204,13 +197,13 @@
     try {
       sessionStorage.removeItem(CLAVE_SESION);
     } catch (_) {
-      // Ignorar
+
     }
     try {
       localStorage.removeItem(CLAVE_SESION);
       localStorage.removeItem('medicdate_api_base');
     } catch (_) {
-      // Ignorar
+
     }
   }
 
@@ -227,7 +220,7 @@
         cache: 'no-store'
       });
     } catch (_) {
-      // Continuar limpieza local incluso si falló la red
+
     } finally {
       limpiarSesion();
       global.location.href = rutaLogin;

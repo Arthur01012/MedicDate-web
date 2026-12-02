@@ -10,7 +10,6 @@ $token = obtenerTokenSesionWeb();
 $mensaje = '';
 $error   = '';
 
-// Guardar contraseña o pregunta secreta
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = $_POST['accion'] ?? '';
 
@@ -35,7 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Preguntas para el select
 $resp           = consumirEndpointApi('apis_admin/cuenta.php', 'GET', [], null, $token);
 $preguntas      = $resp['datos']['preguntas'] ?? [];
 $preguntaActual = $resp['datos']['pregunta_actual'] ?? 0;

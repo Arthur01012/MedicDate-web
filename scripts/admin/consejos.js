@@ -1,7 +1,3 @@
-/**
- * Lógica de interfaz exclusiva para Administración de Consejos y Noticias (PHP-First).
- * Solo maneja vista previa local de imagen, validación visual de fechas y cierre con Escape.
- */
 (function initAdminConsejosUi() {
   'use strict';
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/cliente_api.php';
 require_once __DIR__ . '/../../includes/helpers_vista.php';
 
-// Convierte [1,2,3,5] en "Lun a Mié y Vie"
 function textoDias(array $dias): string
 {
     $nombres = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
@@ -22,7 +21,6 @@ function textoDias(array $dias): string
         return '';
     }
 
-    // Agrupa los días que van seguidos
     $tramos = [];
     $inicio = $previo = $dias[0];
     foreach (array_slice($dias, 1) as $dia) {

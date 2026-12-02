@@ -169,7 +169,7 @@ require __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <div class="col-lg-7">
-                    <!-- Ubicación real del centro (coordenadas de Google Maps) -->
+
                     <iframe class="mapa" title="Mapa de ubicación del centro médico" loading="lazy"
                         src="https://maps.google.com/maps?q=21.1522847,-98.3973462&z=17&output=embed"></iframe>
                 </div>

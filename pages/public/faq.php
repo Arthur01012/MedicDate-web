@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/cliente_api.php';
 require_once __DIR__ . '/../../includes/helpers_vista.php';
 
-// Solo preguntas activas, obtenidas desde el endpoint
 $respFaq = consumirEndpointApi('portal/faq.php', 'GET', ['modo' => 'publico']);
 $preguntas = ($respFaq['ok'] && is_array($respFaq['datos']['preguntas'] ?? null))
     ? $respFaq['datos']['preguntas']

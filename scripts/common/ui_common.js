@@ -1,7 +1,3 @@
-/**
- * Utilidades compartidas de interfaz para los paneles privados de MedicDate Web.
- * Conectado directamente a https://medicdate.innego.net/web/apis/medicdate
- */
 (function inicializarUiCommon(global) {
   'use strict';
 
@@ -224,7 +220,7 @@
   }
 
   async function inicializarLayoutPrivado({ rol, navActivo }) {
-    // Sincronizar con la cookie persistente y auth/sesion.php para actualizar estado y validar acceso
+
     const sesion = await global.MedicDateApi.sincronizarSesion(rol);
     if (!sesion) {
       global.location.replace('../../public/login.php');

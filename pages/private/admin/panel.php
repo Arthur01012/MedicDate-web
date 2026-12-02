@@ -9,7 +9,6 @@ $resp    = consumirEndpointApi('apis_admin/panel.php', 'GET', [], null, obtenerT
 $t       = $resp['datos']['totales'] ?? [];
 $medicos = $resp['datos']['medicos'] ?? [];
 
-// Valor más alto de cada gráfica, para el ancho de las barras
 $maxEstado = max(1, $t['programadas'] ?? 0, $t['atendidas'] ?? 0, $t['canceladas'] ?? 0);
 $maxMedico = max(1, $medicos[0]['total'] ?? 0);
 ?>
