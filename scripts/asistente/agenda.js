@@ -1,33 +1,106 @@
 (function initAgendaAsistenteUi() {
   'use strict';
 
-  document.querySelectorAll('.disp-nav-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const sel = btn.getAttribute('data-scroll-target');
-      const dir = parseInt(btn.getAttribute('data-scroll-dir') || '1', 10);
-      const pista = sel ? document.querySelector(sel) : null;
-      if (pista) {
-        pista.scrollBy({ left: dir * 440, behavior: 'smooth' });
-      }
-    });
-  });
-
   const formDisp = document.getElementById('formDisponibilidad');
-  if (formDisp) {
-    formDisp.querySelectorAll('select, input[type="date"]').forEach(function (el) {
-      el.addEventListener('change', function () {
-        formDisp.requestSubmit();
-      });
-    });
-  }
-
+  const contDisp = document.getElementById('resultadosDisponibilidadAsist');
   const formFiltros = document.getElementById('formFiltrosAgenda');
+  const contLista = document.getElementById('resultadosListadoAsist');
+  const tabsLapso = document.getElementById('tabsLapsoAsist');
+  const btnLimpiar = document.getElementById('btnLimpiarFiltrosAgenda');
+
   const selEspecialidad = document.getElementById('fEspecialidad');
   const selMedico = document.getElementById('fMedico');
+  const selEstado = document.getElementById('fEstado');
   const tplMedicos = document.getElementById('tplCatalogoMedicos');
   const fDesde = document.getElementById('fDesde');
   const fHasta = document.getElementById('fHasta');
   const fLapsoHidden = document.getElementById('fLapsoHidden');
+
+  let ctrlDisp = null;
+  let ctrlLista = null;
+
+  function construirUrlFormulario(form, extras) {
+    const fd = new FormData(form);
+    const params = new URLSearchParams();
+    fd.forEach(function (val, key) {
+      const limpio = String(val || '').trim();
+      if (limpio !== '') {
+        params.set(key, limpio);
+      }
+    });
+    if (extras) {
+      Object.keys(extras).forEach(function (k) {
+        const v = String(extras[k] ?? '').trim();
+        if (v !== '') params.set(k, v);
+        else params.delete(k);
+      });
+    }
+    const base = form.getAttribute('action') || 'agenda_general.php';
+    const qs = params.toString();
+    return qs ? (base + '?' + qs) : base;
+  }
+
+  function sincronizarOcultos() {
+    if (formDisp && formFiltros) {
+      const dispMed = formDisp.querySelector('[name="disp_medico"]');
+      const dispFec = formDisp.querySelector('[name="disp_fecha"]');
+      const hidDispMed = formFiltros.querySelector('input[name="disp_medico"]');
+      const hidDispFec = formFiltros.querySelector('input[name="disp_fecha"]');
+      if (dispMed && hidDispMed) hidDispMed.value = dispMed.value;
+      if (dispFec && hidDispFec) hidDispFec.value = dispFec.value;
+
+      ['fecha_desde', 'fecha_hasta', 'lapso', 'id_especialidad', 'id_medico', 'estado'].forEach(function (campo) {
+        const origen = formFiltros.querySelector('[name="' + campo + '"]');
+        const destino = formDisp.querySelector('input[name="' + campo + '"]');
+        if (origen && destino) destino.value = origen.value;
+      });
+    }
+  }
+
+  async function actualizarSeccionesPorUrl(url, selectores, esDisp) {
+    if (esDisp) {
+      if (ctrlDisp) ctrlDisp.abort();
+      ctrlDisp = new AbortController();
+    } else {
+      if (ctrlLista) ctrlLista.abort();
+      ctrlLista = new AbortController();
+    }
+    const signal = esDisp ? ctrlDisp.signal : ctrlLista.signal;
+    const nodos = selectores.map(function (s) { return document.querySelector(s); }).filter(Boolean);
+    nodos.forEach(function (n) { n.classList.add('cargando-seccion'); });
+
+    try {
+      const resp = await window.fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: signal
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      let reemplazoExitoso = false;
+
+      selectores.forEach(function (sel) {
+        const actual = document.querySelector(sel);
+        const nuevo = doc.querySelector(sel);
+        if (actual && nuevo) {
+          actual.innerHTML = nuevo.innerHTML;
+          reemplazoExitoso = true;
+        }
+      });
+
+      if (!reemplazoExitoso) {
+        window.location.href = url;
+        return;
+      }
+      window.history.replaceState(null, '', url);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      window.location.href = url;
+    } finally {
+      nodos.forEach(function (n) { n.classList.remove('cargando-seccion'); });
+    }
+  }
 
   function actualizarMedicosPorEspecialidad() {
     if (!selEspecialidad || !selMedico || !tplMedicos) return;
@@ -55,31 +128,123 @@
     }
   }
 
+  function dispararFiltroDisponibilidad() {
+    if (!formDisp || !contDisp) return;
+    sincronizarOcultos();
+    const url = construirUrlFormulario(formDisp);
+    actualizarSeccionesPorUrl(url, ['#resultadosDisponibilidadAsist', '#tabsLapsoAsist'], true);
+  }
+
+  function dispararFiltroListado(extras) {
+    if (!formFiltros || !contLista) return;
+    sincronizarOcultos();
+    const url = construirUrlFormulario(formFiltros, extras);
+    actualizarSeccionesPorUrl(url, ['#resultadosListadoAsist', '#tabsLapsoAsist'], false);
+  }
+
+  if (formDisp) {
+    formDisp.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      dispararFiltroDisponibilidad();
+    });
+    formDisp.querySelectorAll('select, input[type="date"]').forEach(function (el) {
+      el.addEventListener('change', dispararFiltroDisponibilidad);
+    });
+  }
+
   if (formFiltros) {
+    formFiltros.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      dispararFiltroListado();
+    });
+
     if (selEspecialidad) {
       selEspecialidad.addEventListener('change', function () {
         actualizarMedicosPorEspecialidad();
-        formFiltros.requestSubmit();
+        dispararFiltroListado();
       });
     }
-    [selMedico, document.getElementById('fEstado')].forEach(function (el) {
+
+    [selMedico, selEstado].forEach(function (el) {
       if (el) {
         el.addEventListener('change', function () {
-          formFiltros.requestSubmit();
+          dispararFiltroListado();
         });
       }
     });
+
     [fDesde, fHasta].forEach(function (el) {
       if (el) {
         el.addEventListener('change', function () {
-          if (fLapsoHidden && (fDesde.value || fHasta.value)) {
+          if (fLapsoHidden && ((fDesde && fDesde.value) || (fHasta && fHasta.value))) {
             fLapsoHidden.value = 'todas';
           }
-          formFiltros.requestSubmit();
+          dispararFiltroListado();
         });
       }
     });
   }
+
+  if (btnLimpiar && formFiltros) {
+    btnLimpiar.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (fDesde) fDesde.value = '';
+      if (fHasta) fHasta.value = '';
+      if (selEspecialidad) selEspecialidad.value = '';
+      actualizarMedicosPorEspecialidad();
+      if (selMedico) selMedico.value = '';
+      if (selEstado) selEstado.value = '';
+      if (fLapsoHidden) fLapsoHidden.value = 'hoy';
+      dispararFiltroListado();
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    const tabBtn = ev.target.closest('#tabsLapsoAsist a.fbtn');
+    if (tabBtn && formFiltros) {
+      ev.preventDefault();
+      const nuevoLapso = tabBtn.getAttribute('data-lapso') || 'hoy';
+      if (fLapsoHidden) fLapsoHidden.value = nuevoLapso;
+      if (fDesde) fDesde.value = '';
+      if (fHasta) fHasta.value = '';
+      dispararFiltroListado();
+      return;
+    }
+
+    const pagBtn = ev.target.closest('#resultadosListadoAsist .pag-controles a.pag-btn');
+    if (pagBtn && pagBtn.href) {
+      ev.preventDefault();
+      actualizarSeccionesPorUrl(pagBtn.href, ['#resultadosListadoAsist', '#tabsLapsoAsist'], false);
+      return;
+    }
+
+    const slotBtn = ev.target.closest('.btn-agendar-slot');
+    if (slotBtn) {
+      const modalCrear = document.getElementById('modalCrearCita');
+      if (!modalCrear) return;
+      const fecha = slotBtn.getAttribute('data-fecha') || '';
+      const hora = slotBtn.getAttribute('data-hora') || '';
+      const medico = slotBtn.getAttribute('data-medico') || '';
+      const medicoNombre = slotBtn.getAttribute('data-medico-nombre') || '';
+      const cons = slotBtn.getAttribute('data-consultorio') || '';
+      const consNombre = slotBtn.getAttribute('data-consultorio-nombre') || '';
+
+      const inputMedico = document.getElementById('crearIdMedico');
+      const inputCons = document.getElementById('crearIdConsultorio');
+      const inputFecha = document.getElementById('crearFecha');
+      const inputHora = document.getElementById('crearHora');
+      const resumenSlot = document.getElementById('resumenSlotSeleccionado');
+
+      if (inputMedico) inputMedico.value = medico;
+      if (inputCons) inputCons.value = cons;
+      if (inputFecha) inputFecha.value = fecha;
+      if (inputHora) inputHora.value = hora;
+      if (resumenSlot) {
+        resumenSlot.textContent = `${medicoNombre} · ${fecha} a las ${hora}` + (consNombre ? ` · ${consNombre}` : '');
+      }
+      modalCrear.classList.add('on');
+    }
+  });
 
   const formReag = document.getElementById('formReagendarCita');
   const selReagMed = document.getElementById('reagMedico');
@@ -196,11 +361,6 @@
 
   const modalCrear = document.getElementById('modalCrearCita');
   const btnCerrarCrear = document.getElementById('btnCerrarModalCrear');
-  const resumenSlot = document.getElementById('resumenSlotSeleccionado');
-  const inputMedico = document.getElementById('crearIdMedico');
-  const inputCons = document.getElementById('crearIdConsultorio');
-  const inputFecha = document.getElementById('crearFecha');
-  const inputHora = document.getElementById('crearHora');
   const filtroPac = document.getElementById('filtroPacienteCita');
   const selectPac = document.getElementById('crearIdPaciente');
 
@@ -213,27 +373,6 @@
         };
       })
     : [];
-
-  document.querySelectorAll('.btn-agendar-slot').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      if (!modalCrear) return;
-      const fecha = btn.getAttribute('data-fecha') || '';
-      const hora = btn.getAttribute('data-hora') || '';
-      const medico = btn.getAttribute('data-medico') || '';
-      const medicoNombre = btn.getAttribute('data-medico-nombre') || '';
-      const cons = btn.getAttribute('data-consultorio') || '';
-      const consNombre = btn.getAttribute('data-consultorio-nombre') || '';
-
-      if (inputMedico) inputMedico.value = medico;
-      if (inputCons) inputCons.value = cons;
-      if (inputFecha) inputFecha.value = fecha;
-      if (inputHora) inputHora.value = hora;
-      if (resumenSlot) {
-        resumenSlot.textContent = `${medicoNombre} · ${fecha} a las ${hora}` + (consNombre ? ` · ${consNombre}` : '');
-      }
-      modalCrear.classList.add('on');
-    });
-  });
 
   if (btnCerrarCrear && modalCrear) {
     btnCerrarCrear.addEventListener('click', function () {

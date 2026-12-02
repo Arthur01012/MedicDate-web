@@ -176,7 +176,7 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
                     <div>
-                        <b><?= count($pacientes) ?> pacientes encontrados</b>
+                        <b id="contadorPacientesAsist"><?= count($pacientes) ?> pacientes encontrados</b>
                         <p style="margin:4px 0 0;font-size:14px;color:var(--suave)">
                             Busca por CURP, nombre o municipio. Registra y actualiza los datos generales del paciente o consulta su historial de citas.
                         </p>
@@ -198,11 +198,10 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
                         </select>
                     </div>
                     <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Buscar</button>
-                    <?php if ($busqueda !== '' || $estadoFiltro !== 'activo'): ?>
-                        <a class="btn btn-o btn-s" style="height:44px" href="pacientes.php">Limpiar</a>
-                    <?php endif; ?>
+                    <a class="btn btn-o btn-s <?= ($busqueda !== '' || $estadoFiltro !== 'activo') ? '' : 'oculto' ?>" id="btnLimpiarPacAsist" style="height:44px" href="pacientes.php">Limpiar</a>
                 </form>
 
+                <div id="resultadosPacientesAsist">
                 <div class="tw">
                     <table>
                         <thead>
@@ -258,6 +257,7 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
                 </div>
 
                 <?= renderizarPaginacionPhp('pacientes.php', $paginacion, $filtrosBase, 'pacientes') ?>
+                </div>
             </div>
         </div>
     </div>

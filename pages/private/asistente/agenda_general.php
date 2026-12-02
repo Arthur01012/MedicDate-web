@@ -249,7 +249,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <div>
                         <h2 style="font-size:20px">Disponibilidad por médico</h2>
                         <p style="margin:4px 0 0;font-size:14px;color:var(--suave)">
-                            Desliza horizontalmente los bloques del día: libres, citas ocupadas y horarios bloqueados.
+                            Consulta los horarios del día: espacios libres, citas ocupadas y horarios bloqueados.
                         </p>
                     </div>
                 </div>
@@ -279,6 +279,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                     <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Ver disponibilidad</button>
                 </form>
 
+                <div id="resultadosDisponibilidadAsist">
                 <?php if ($errorDisp !== ''): ?>
                     <div class="alerta-err"><?= e($errorDisp) ?></div>
                 <?php elseif ($disponibilidad !== null): ?>
@@ -296,85 +297,89 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                             <span class="badge b-azul"><?= (int) ($resEsp['ocupados'] ?? 0) ?> ocupados</span>
                             <span class="badge b-rojo"><?= (int) ($resEsp['bloqueados'] ?? 0) ?> bloqueados</span>
                         </div>
-                        <?php if (count($espacios) > 3): ?>
-                            <div class="disp-nav" aria-label="Desplazar bloques de horario">
-                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispAsist" data-scroll-dir="-1" title="Desplazar a la izquierda">‹</button>
-                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispAsist" data-scroll-dir="1" title="Desplazar a la derecha">›</button>
-                            </div>
-                        <?php endif; ?>
                     </div>
 
                     <?php if (count($espacios) === 0): ?>
                         <div class="vacio" style="padding:20px 0">Este médico no tiene horarios configurados para la fecha seleccionada.</div>
                     <?php else: ?>
-                        <div class="disp-grid" id="carruselDispAsist">
-                            <?php foreach ($espacios as $sp): ?>
-                                <?php
-                                $tipoSp = (string) ($sp['estado_espacio'] ?? 'disponible');
-                                $citaSp = is_array($sp['cita'] ?? null) ? $sp['cita'] : null;
-                                $bloqSp = is_array($sp['bloqueo'] ?? null) ? $sp['bloqueo'] : null;
-                                $esReagSp = $citaSp && !empty($citaSp['reagendada']);
-                                $claseCard = $tipoSp === 'ocupado'
-                                    ? ('slot-ocupado' . ($esReagSp ? ' es-reag' : ''))
-                                    : ($tipoSp === 'bloqueado' ? 'slot-bloqueado' : 'slot-libre');
-                                ?>
-                                <div class="slot-card <?= $claseCard ?>">
-                                    <div class="slot-hora">
-                                        <span><?= e($sp['hora']) ?> – <?= e($sp['hora_fin']) ?></span>
-                                        <?php if ($tipoSp === 'disponible'): ?>
-                                            <span class="badge b-ok" style="font-size:11px;padding:1px 8px">Libre</span>
-                                        <?php elseif ($tipoSp === 'bloqueado'): ?>
-                                            <span class="badge b-rojo" style="font-size:11px;padding:1px 8px">Bloqueado</span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="slot-meta">
-                                        <span style="font-size:12px"><?= e($sp['consultorio'] ?? '') ?></span>
-                                        <?php if ($tipoSp === 'ocupado' && $citaSp): ?>
-                                            <strong style="margin-top:4px"><?= e($citaSp['paciente']) ?></strong>
-                                            <?php if (!empty($citaSp['curp'])): ?>
-                                                <div class="curp-code" style="font-size:11px"><?= e($citaSp['curp']) ?></div>
-                                            <?php endif; ?>
-                                            <div><?= e($citaSp['tipo_atencion']) ?></div>
-                                            <div style="margin-top:4px">
-                                                <?= badgeEstadoCitaHtml((string) $citaSp['estado'], (string) ($citaSp['estado_etiqueta'] ?? ''), $esReagSp, (int) ($citaSp['veces_reagendada'] ?? 0)) ?>
-                                            </div>
-                                        <?php elseif ($tipoSp === 'bloqueado' && $bloqSp): ?>
-                                            <strong style="margin-top:4px;color:#8C1D18"><?= e($bloqSp['motivo']) ?></strong>
-                                        <?php else: ?>
-                                            <span style="color:var(--verde)">Espacio disponible para consulta</span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="slot-accion">
-                                        <?php if ($tipoSp === 'disponible'): ?>
-                                            <button
-                                                type="button"
-                                                class="btn btn-p btn-s btn-agendar-slot"
-                                                data-fecha="<?= e($disponibilidad['fecha'] ?? $dispFecha) ?>"
-                                                data-hora="<?= e($sp['hora']) ?>"
-                                                data-medico="<?= (int) ($medDisp['id_empleado'] ?? $dispMedico) ?>"
-                                                data-medico-nombre="<?= e($medDisp['nombre'] ?? '') ?>"
-                                                data-consultorio="<?= (int) ($sp['id_consultorio'] ?? 0) ?>"
-                                                data-consultorio-nombre="<?= e($sp['consultorio'] ?? '') ?>"
-                                            >Agendar</button>
-                                        <?php elseif ($tipoSp === 'ocupado' && $citaSp): ?>
-                                            <a class="btn btn-o btn-s" href="<?= e(construirUrlQuery('agenda_general.php', array_merge($filtrosBase, ['pag' => $paginacion['pagina'], 'ver_cita' => (int) $citaSp['id_cita']]))) ?>#modalCita">Gestionar</a>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Horario</th>
+                                        <th>Consultorio</th>
+                                        <th>Paciente / Detalle</th>
+                                        <th>Estado</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($espacios as $sp): ?>
+                                        <?php
+                                        $tipoSp = (string) ($sp['estado_espacio'] ?? 'disponible');
+                                        $citaSp = is_array($sp['cita'] ?? null) ? $sp['cita'] : null;
+                                        $bloqSp = is_array($sp['bloqueo'] ?? null) ? $sp['bloqueo'] : null;
+                                        $esReagSp = $citaSp && !empty($citaSp['reagendada']);
+                                        ?>
+                                        <tr>
+                                            <td><strong><?= e($sp['hora']) ?> – <?= e($sp['hora_fin']) ?></strong></td>
+                                            <td><?= e($sp['consultorio'] ?? '') ?></td>
+                                            <td>
+                                                <?php if ($tipoSp === 'ocupado' && $citaSp): ?>
+                                                    <strong><?= e($citaSp['paciente']) ?></strong>
+                                                    <?php if (!empty($citaSp['curp'])): ?>
+                                                        <div class="curp-code"><?= e($citaSp['curp']) ?></div>
+                                                    <?php endif; ?>
+                                                    <div style="font-size:12px;color:var(--suave)"><?= e($citaSp['tipo_atencion']) ?></div>
+                                                <?php elseif ($tipoSp === 'bloqueado' && $bloqSp): ?>
+                                                    <strong style="color:#8C1D18"><?= e($bloqSp['motivo']) ?></strong>
+                                                <?php else: ?>
+                                                    <span style="color:var(--verde)">Espacio disponible para consulta</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php if ($tipoSp === 'ocupado' && $citaSp): ?>
+                                                    <?= badgeEstadoCitaHtml((string) $citaSp['estado'], (string) ($citaSp['estado_etiqueta'] ?? ''), $esReagSp, (int) ($citaSp['veces_reagendada'] ?? 0)) ?>
+                                                <?php elseif ($tipoSp === 'bloqueado'): ?>
+                                                    <span class="badge b-rojo">Bloqueado</span>
+                                                <?php else: ?>
+                                                    <span class="badge b-ok">Libre</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="acc">
+                                                <?php if ($tipoSp === 'disponible'): ?>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-p btn-s btn-agendar-slot"
+                                                        data-fecha="<?= e($disponibilidad['fecha'] ?? $dispFecha) ?>"
+                                                        data-hora="<?= e($sp['hora']) ?>"
+                                                        data-medico="<?= (int) ($medDisp['id_empleado'] ?? $dispMedico) ?>"
+                                                        data-medico-nombre="<?= e($medDisp['nombre'] ?? '') ?>"
+                                                        data-consultorio="<?= (int) ($sp['id_consultorio'] ?? 0) ?>"
+                                                        data-consultorio-nombre="<?= e($sp['consultorio'] ?? '') ?>"
+                                                    >Agendar</button>
+                                                <?php elseif ($tipoSp === 'ocupado' && $citaSp): ?>
+                                                    <a class="btn btn-o btn-s" href="<?= e(construirUrlQuery('agenda_general.php', array_merge($filtrosBase, ['pag' => $paginacion['pagina'], 'ver_cita' => (int) $citaSp['id_cita']]))) ?>#modalCita">Gestionar</a>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
                         </div>
                     <?php endif; ?>
                 <?php endif; ?>
+                </div>
             </div>
 
             <div class="panel">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <h2 style="font-size:20px">Listado de citas</h2>
-                    <div class="filtro" style="margin:0">
-                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'hoy', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
-                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'semana', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
-                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'mes', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
-                        <a class="fbtn <?= ($lapso === 'todas' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'todas', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Todas</a>
+                    <div class="filtro" id="tabsLapsoAsist" style="margin:0">
+                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" data-lapso="hoy" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'hoy', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
+                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" data-lapso="semana" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'semana', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
+                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" data-lapso="mes" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'mes', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
+                        <a class="fbtn <?= ($lapso === 'todas' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" data-lapso="todas" href="<?= e(construirUrlQuery('agenda_general.php', ['lapso' => 'todas', 'id_especialidad' => $idEspecialidad ?: '', 'id_medico' => $idMedicoFiltro ?: '', 'estado' => $estadoFiltro, 'disp_medico' => $dispMedico, 'disp_fecha' => $dispFecha])) ?>">Todas</a>
                     </div>
                 </div>
 
@@ -446,9 +451,10 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                         </select>
                     </div>
                     <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Filtrar</button>
-                    <a class="btn btn-o btn-s" style="height:44px" href="agenda_general.php">Limpiar</a>
+                    <a class="btn btn-o btn-s" id="btnLimpiarFiltrosAgenda" style="height:44px" href="agenda_general.php">Limpiar</a>
                 </form>
 
+                <div id="resultadosListadoAsist">
                 <div class="tw">
                     <table>
                         <thead>
@@ -496,6 +502,7 @@ $urlCerrarModal  = construirUrlQuery('agenda_general.php', array_merge($filtrosB
                 </div>
 
                 <?= renderizarPaginacionPhp('agenda_general.php', $paginacion, $filtrosBase, 'citas') ?>
+                </div>
             </div>
         </div>
     </div>

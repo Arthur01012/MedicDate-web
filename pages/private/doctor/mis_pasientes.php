@@ -117,11 +117,10 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
                         <input id="busqDocPac" name="busqueda" type="search" autocomplete="off" value="<?= e($busqueda) ?>" placeholder="CURP, nombre completo o alergia…">
                     </div>
                     <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Buscar</button>
-                    <?php if ($busqueda !== ''): ?>
-                        <a class="btn btn-o btn-s" style="height:44px" href="mis_pasientes.php">Limpiar</a>
-                    <?php endif; ?>
+                    <a class="btn btn-o btn-s <?= $busqueda !== '' ? '' : 'oculto' ?>" id="btnLimpiarPacDoc" style="height:44px" href="mis_pasientes.php">Limpiar</a>
                 </form>
 
+                <div id="resultadosPacientesDoc">
                 <div class="tw">
                     <table>
                         <thead>
@@ -180,6 +179,7 @@ $urlBaseTabla = construirUrlQuery('mis_pasientes.php', array_merge($filtrosBase,
                 </div>
 
                 <?= renderizarPaginacionPhp('mis_pasientes.php', $paginacion, $filtrosBase, 'pacientes') ?>
+                </div>
             </div>
         </div>
     </div>
