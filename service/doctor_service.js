@@ -1,11 +1,3 @@
-/**
- * Servicio del perfil Médico
- * Consume:
- *  - apisWeb/priv_doc/resumen.php
- *  - apisWeb/priv_doc/cargar_agenda_doc.php
- *  - apisWeb/priv_doc/notas_cita.php
- *  - apisWeb/priv_doc/cargar_pacientes.php
- */
 (function (global) {
   'use strict';
 

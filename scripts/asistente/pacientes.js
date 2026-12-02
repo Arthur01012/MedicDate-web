@@ -1,153 +1,146 @@
-/**
- * Controlador de la vista: Pacientes del asistente (SOLO LECTURA)
- * Vista PHP: pages/private/asistente/pacientes.php
- */
-(function inicializarAsistentePacientes() {
+(function initPacientesAsistenteUi() {
   'use strict';
 
-  const UI = window.MedicDateUI;
-  const Filtros = window.MedicDateFiltros;
-  const Service = window.AsistenteService;
+  const formBusq = document.getElementById('formBuscarPacientes');
+  const inpBusq = document.getElementById('busqPac');
+  const selEst = document.getElementById('estPac');
+  const contResultados = document.getElementById('resultadosPacientesAsist');
+  const btnLimpiar = document.getElementById('btnLimpiarPacAsist');
 
-  let todosLosPacientes = [];
-  let modalPacienteCtrl = null;
-  let paginador = null;
-  let inpBuscar = null;
+  let ctrlBusq = null;
+  let timer = null;
 
-  function renderTabla(pacientes) {
-    const tbody = document.getElementById('tbodyPacientes');
-    const vacio = document.getElementById('estadoVacio');
+  function construirUrlBusqueda() {
+    const fd = new FormData(formBusq);
+    const params = new URLSearchParams();
+    fd.forEach(function (val, key) {
+      const limpio = String(val || '').trim();
+      if (limpio !== '') {
+        params.set(key, limpio);
+      }
+    });
+    const base = formBusq.getAttribute('action') || 'pacientes.php';
+    const qs = params.toString();
+    return qs ? (base + '?' + qs) : base;
+  }
 
-    if (!pacientes || pacientes.length === 0) {
-      tbody.innerHTML = '';
-      vacio.textContent = 'No se encontraron pacientes.';
-      vacio.classList.remove('oculto');
+  function actualizarVisibilidadLimpiar() {
+    if (!btnLimpiar) return;
+    const q = inpBusq ? inpBusq.value.trim() : '';
+    const est = selEst ? selEst.value : 'activo';
+    if (q !== '' || est !== 'activo') {
+      btnLimpiar.classList.remove('oculto');
+    } else {
+      btnLimpiar.classList.add('oculto');
+    }
+  }
+
+  async function cargarResultadosPacientes(url) {
+    if (!contResultados) {
+      window.location.href = url;
       return;
     }
+    if (ctrlBusq) ctrlBusq.abort();
+    ctrlBusq = new AbortController();
+    contResultados.classList.add('cargando-seccion');
+    actualizarVisibilidadLimpiar();
 
-    vacio.classList.add('oculto');
-    let html = '';
-    for (let i = 0; i < pacientes.length; i++) {
-      const p = pacientes[i];
-      html += `
-      <tr>
-        <td><b>${UI.esc(p.nombre)}</b></td>
-        <td>${UI.esc(p.correo)}</td>
-        <td>${UI.esc(p.telefono)}</td>
-        <td>${p.edad !== null && p.edad !== undefined ? `${p.edad} años` : '—'}</td>
-        <td class="acc">
-          <button type="button" class="btn btn-o btn-s" data-ver-ficha="${p.id_paciente}">Ver ficha</button>
-        </td>
-      </tr>
-    `;
-    }
-    tbody.innerHTML = html;
-  }
-
-  async function cargarPacientes() {
     try {
-      const data = await Service.obtenerPacientesAsistente('');
-      if (data.usuario && data.usuario.nombre) {
-        document.getElementById('topbarUsuario').textContent = `${data.usuario.nombre} · Asistente`;
-        document.getElementById('topbarAvatar').textContent = UI.iniciales(data.usuario.nombre);
+      const resp = await window.fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: ctrlBusq.signal
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const nuevoCont = doc.querySelector('#resultadosPacientesAsist');
+      const nuevoTotal = doc.querySelector('#contadorPacientesAsist');
+      const actualTotal = document.getElementById('contadorPacientesAsist');
+
+      if (!nuevoCont) {
+        window.location.href = url;
+        return;
       }
-      todosLosPacientes = data.pacientes || [];
-      if (paginador) {
-        paginador.establecerItems(todosLosPacientes, true);
-      } else {
-        renderTabla(todosLosPacientes);
+      contResultados.innerHTML = nuevoCont.innerHTML;
+      if (actualTotal && nuevoTotal) {
+        actualTotal.textContent = nuevoTotal.textContent;
       }
-    } catch (error) {
-      if (UI.manejarErrorApi(error, 'No se pudieron cargar los pacientes.')) return;
-      if (paginador) paginador.establecerItems([], true);
-      const tbody = document.getElementById('tbodyPacientes');
-      const vacio = document.getElementById('estadoVacio');
-      if (tbody) tbody.innerHTML = '';
-      if (vacio) {
-        vacio.textContent = error.message || 'No se pudieron cargar los pacientes.';
-        vacio.classList.remove('oculto');
-      }
+      window.history.replaceState(null, '', url);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      window.location.href = url;
+    } finally {
+      contResultados.classList.remove('cargando-seccion');
     }
   }
 
-  async function abrirFichaPaciente(idPaciente) {
-    try {
-      const data = await Service.obtenerFichaPacienteAsistente(idPaciente);
-      const p = data.paciente;
-      const citas = data.citas || [];
-      if (!p) return;
-
-      document.getElementById('modalPacienteTitulo').textContent = p.nombre || 'Paciente';
-      document.getElementById('mpDatosKv').innerHTML = `
-        <b>Correo</b><span>${UI.esc(p.correo || '—')}</span>
-        <b>Teléfono</b><span>${UI.esc(p.telefono || '—')}</span>
-        <b>Edad</b><span>${p.edad !== null && p.edad !== undefined ? `${p.edad} años` : '—'}</span>
-      `;
-      document.getElementById('mpTituloHistorial').textContent = 'Citas';
-
-      const lista = document.getElementById('mpListaCitas');
-      if (citas.length === 0) {
-        lista.innerHTML = '<p class="vacio" style="padding:8px 0">Sin citas.</p>';
-      } else {
-        let filasCitas = '';
-        for (let i = 0; i < citas.length; i++) {
-          const c = citas[i];
-          filasCitas += `
-                <tr>
-                  <td>${UI.fechaCorta(c.fecha)} ${UI.esc(c.hora)}</td>
-                  <td>${UI.esc(c.medico)}</td>
-                  <td>${UI.badgeEstado(c.estado, c.estado_etiqueta)}</td>
-                </tr>
-              `;
-        }
-        lista.innerHTML = `
-          <table>
-            <tbody>
-              ${filasCitas}
-            </tbody>
-          </table>
-        `;
-      }
-
-      modalPacienteCtrl.backdrop.classList.add('on');
-    } catch (error) {
-      UI.manejarErrorApi(error, 'No se pudo cargar la ficha del paciente.');
-    }
-  }
-
-  function manejarBusquedaPaciente() {
-    const filtrados = Filtros.buscarPaciente(todosLosPacientes, inpBuscar.value);
-    if (paginador) {
-      paginador.establecerItems(filtrados, true);
-    } else {
-      renderTabla(filtrados);
-    }
-  }
-
-  function manejarClickTablaPacientes(e) {
-    const btn = e.target.closest('[data-ver-ficha]');
-    if (btn) {
-      abrirFichaPaciente(Number(btn.dataset.verFicha));
-    }
-  }
-
-  async function inicializarVista() {
-    const sesion = await UI.inicializarLayoutPrivado({ rol: 'asistente', navActivo: 'pacientes' });
-    if (!sesion) return;
-    modalPacienteCtrl = await UI.cargarModalPaciente();
-    paginador = UI.crearPaginador({
-      contenedorId: 'paginacionPacientes',
-      porPagina: 20,
-      etiqueta: 'pacientes',
-      onCambio: renderTabla
+  if (formBusq) {
+    formBusq.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      clearTimeout(timer);
+      cargarResultadosPacientes(construirUrlBusqueda());
     });
 
-    inpBuscar = document.getElementById('inputBuscarPaciente');
-    inpBuscar.addEventListener('input', manejarBusquedaPaciente);
-    document.getElementById('tbodyPacientes').addEventListener('click', manejarClickTablaPacientes);
+    if (selEst) {
+      selEst.addEventListener('change', function () {
+        clearTimeout(timer);
+        cargarResultadosPacientes(construirUrlBusqueda());
+      });
+    }
 
-    await cargarPacientes();
+    if (inpBusq) {
+      inpBusq.addEventListener('input', function () {
+        actualizarVisibilidadLimpiar();
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          cargarResultadosPacientes(construirUrlBusqueda());
+        }, 300);
+      });
+    }
   }
 
-  document.addEventListener('DOMContentLoaded', inicializarVista);
+  if (btnLimpiar && formBusq) {
+    btnLimpiar.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      clearTimeout(timer);
+      if (inpBusq) inpBusq.value = '';
+      if (selEst) selEst.value = 'activo';
+      cargarResultadosPacientes(construirUrlBusqueda());
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    const pagBtn = ev.target.closest('#resultadosPacientesAsist .pag-controles a.pag-btn');
+    if (pagBtn && pagBtn.href) {
+      ev.preventDefault();
+      cargarResultadosPacientes(pagBtn.href);
+    }
+  });
+
+  const inputCurp = document.getElementById('pCurp');
+  if (inputCurp) {
+    inputCurp.addEventListener('input', function () {
+      inputCurp.value = inputCurp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 18);
+    });
+  }
+
+  document.addEventListener('submit', function (ev) {
+    const form = ev.target.closest('form[data-confirm]');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || '¿Confirmas esta acción?';
+    if (!window.confirm(msg)) {
+      ev.preventDefault();
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      const activo = document.querySelector('.modal-backdrop.on, .modal-backdrop:target');
+      if (activo) {
+        const cerrar = activo.querySelector('.pie a.btn');
+        if (cerrar) window.location.href = cerrar.href;
+      }
+    }
+  });
 })();

@@ -1,6 +1,3 @@
-/* Estilos de las páginas públicas Preguntas frecuentes y Aviso de privacidad.
-   Usa las variables de color de styles/estilos.css */
-
 .info-banda {
   background: var(--superficie-alta);
   border-bottom: 1px solid var(--linea);
@@ -20,7 +17,6 @@
   color: var(--texto-suave);
 }
 
-/* Preguntas frecuentes: cada pregunta es un <details> que se abre y cierra */
 .faq-lista {
   max-width: 760px;
   margin: 0 auto;
@@ -79,7 +75,6 @@
   color: var(--texto-suave);
 }
 
-/* Aviso de privacidad */
 .aviso-tarjeta {
   max-width: 760px;
   padding: 28px;

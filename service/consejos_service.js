@@ -1,11 +1,3 @@
-/**
- * Servicio del módulo Consejos y noticias (Público y Administrador)
- * Consume:
- *   - GET (consultas): consejos/consejos.php
- *   - POST (alta, edición, baja): consejos/gestionar_consejos.php
- * Utiliza la sesión existente en MedicDateApi.obtenerSesion('administrador')
- * para las operaciones privadas del administrador.
- */
 (function inicializarConsejosService(global) {
   'use strict';
 

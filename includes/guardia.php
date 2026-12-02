@@ -1,13 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Guardia de servidor para vistas privadas de MedicDate-web.
- * Parametrizable por rol mediante $rolesPermitidos antes del require
- * (por defecto ['administrador']).
- * Valida la sesión/cookie persistente contra apisWeb/auth/sesion.php.
- */
-
 require_once __DIR__ . '/sesion.php';
 
 $rolesRequeridosGuardia = isset($rolesPermitidos) && is_array($rolesPermitidos) && count($rolesPermitidos) > 0

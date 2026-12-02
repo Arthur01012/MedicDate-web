@@ -1,24 +1,21 @@
 :root {
-  /* Color principal */
+
   --azul: #0B5FA5;
   --azul-oscuro: #08487E;
-  --azul-claro: #CFE1F4;          /* primary-container */
-  --sobre-azul-claro: #00203B;    /* on-primary-container */
+  --azul-claro: #CFE1F4;
+  --sobre-azul-claro: #00203B;
 
-  /* Superficies (de la más oscura a la más clara, ninguna es blanca) */
-  --fondo: #E6EDF5;              /* fondo de la página */
-  --superficie: #F1F5FA;         /* tarjetas, barra superior */
-  --superficie-alta: #DCE6F1;    /* menú lateral y pie */
-  --superficie-campo: #F7FAFD;   /* campos de texto */
+  --fondo: #E6EDF5;
+  --superficie: #F1F5FA;
+  --superficie-alta: #DCE6F1;
+  --superficie-campo: #F7FAFD;
 
-  /* Texto y líneas */
   --texto: #191C1F;
   --texto-suave: #43494F;
-  --borde: #6F7983;              /* outline */
-  --linea: #C3CDD8;              /* outline-variant */
+  --borde: #6F7983;
+  --linea: #C3CDD8;
   --rojo: #B3261E;
 
-  /* Elevación */
   --elev-1: 0 1px 2px rgba(25, 40, 60, .20), 0 1px 3px 1px rgba(25, 40, 60, .12);
   --elev-2: 0 1px 2px rgba(25, 40, 60, .20), 0 2px 6px 2px rgba(25, 40, 60, .12);
   --elev-3: 0 1px 3px rgba(25, 40, 60, .20), 0 4px 8px 3px rgba(25, 40, 60, .12);
@@ -40,26 +37,45 @@ h1, h2, h3, .titulo {
   font-family: Montserrat, Roboto, sans-serif;
 }
 
-/* ===== Botones ===== */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1050;
+  padding: 10px 18px;
+  border-radius: 0 0 12px 0;
+  background: var(--azul);
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+  border-radius: 12px;
+  outline: 2px solid #FFFFFF;
+  box-shadow: var(--elev-2);
+}
+
 .btn {
   font-weight: 500;
   letter-spacing: .1px;
-  border-radius: 100px;          /* forma de píldora */
+  border-radius: 100px;
   padding-left: 24px;
   padding-right: 24px;
   transition: background-color .2s, box-shadow .2s, color .2s;
 }
 
-/* Relleno (acción principal) */
 .btn-primary {
   --bs-btn-color: #FFFFFF;
   --bs-btn-bg: #0B5FA5;
   --bs-btn-border-color: #0B5FA5;
   --bs-btn-hover-color: #FFFFFF;
-  --bs-btn-hover-bg: #0A5694;      /* capa del 8 % */
+  --bs-btn-hover-bg: #0A5694;
   --bs-btn-hover-border-color: #0A5694;
   --bs-btn-active-color: #FFFFFF;
-  --bs-btn-active-bg: #094F88;     /* capa del 12 % */
+  --bs-btn-active-bg: #094F88;
   --bs-btn-active-border-color: #094F88;
   --bs-btn-disabled-bg: #0B5FA5;
   --bs-btn-disabled-border-color: #0B5FA5;
@@ -70,7 +86,6 @@ h1, h2, h3, .titulo {
   box-shadow: var(--elev-1);
 }
 
-/* Con borde (acción secundaria) */
 .btn-outline-primary {
   --bs-btn-color: #0B5FA5;
   --bs-btn-border-color: #6F7983;
@@ -83,7 +98,6 @@ h1, h2, h3, .titulo {
   --bs-btn-focus-shadow-rgb: 11, 95, 165;
 }
 
-/* Botón de texto */
 .btn-link {
   text-decoration: none;
   border-radius: 100px;
@@ -114,7 +128,6 @@ h1, h2, h3, .titulo {
   justify-content: center;
 }
 
-/* ===== Campos de texto (con borde) ===== */
 .form-control,
 .form-select {
   height: 48px;
@@ -137,7 +150,7 @@ h1, h2, h3, .titulo {
 .form-select:focus {
   background-color: var(--superficie-campo);
   border-color: var(--azul);
-  box-shadow: 0 0 0 1px var(--azul);   /* borde de 2 px al enfocar */
+  box-shadow: 0 0 0 1px var(--azul);
 }
 
 .form-control[readonly] {
@@ -161,7 +174,6 @@ h1, h2, h3, .titulo {
   border-color: var(--azul);
 }
 
-/* ===== Avisos ===== */
 .alert {
   border: 0;
   border-radius: 12px;
@@ -177,7 +189,6 @@ h1, h2, h3, .titulo {
   color: #5F130E;
 }
 
-/* ===== Parte pública: encabezado y pie ===== */
 .contenedor {
   width: 100%;
   max-width: 1120px;
@@ -186,7 +197,6 @@ h1, h2, h3, .titulo {
   padding-right: 32px;
 }
 
-/* Barra superior (superficie con elevación 1) */
 header {
   background: var(--superficie);
   box-shadow: var(--elev-1);
@@ -221,7 +231,6 @@ header {
   font-weight: 700;
 }
 
-/* Tarjeta elevada (elevated card) */
 .acceso-rapido {
   display: flex;
   align-items: center;
@@ -287,7 +296,6 @@ header {
   color: var(--texto-suave);
 }
 
-/* ===== Acceso del personal ===== */
 .login-lado {
   position: relative;
   overflow: hidden;
@@ -306,7 +314,9 @@ header {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.login-lado h1 {
+.login-lado h1,
+.login-lado .login-hero-titulo {
+  font-family: Montserrat, Roboto, sans-serif;
   font-weight: 700;
   font-size: 38px;
   line-height: 1.15;
@@ -348,7 +358,6 @@ header {
   box-shadow: var(--elev-3);
 }
 
-/* Chip */
 .etiqueta-azul {
   display: inline-block;
   padding: 6px 12px;
@@ -405,7 +414,6 @@ header {
   font-weight: 500;
 }
 
-/* ===== Cuentas de pacientes (parte privada) ===== */
 .menu-lateral {
   width: 100%;
   padding: 24px 12px;
@@ -419,7 +427,6 @@ header {
   }
 }
 
-/* Menú con indicador de píldora */
 .menu-lateral .nav-link {
   display: flex;
   align-items: center;
@@ -462,7 +469,6 @@ header {
   padding: 32px 40px;
 }
 
-/* Lista de imágenes del hero (parte privada) */
 .lista-imagenes {
   display: flex;
   flex-direction: column;
@@ -543,7 +549,6 @@ header {
   .imagen-mini { width: 100%; }
 }
 
-/* Tarjeta con relleno */
 .panel-formulario {
   padding: 24px;
   border-radius: 16px;
@@ -562,7 +567,6 @@ header {
   color: var(--texto-suave);
 }
 
-/* Diálogo */
 #modalEliminar .modal-content {
   padding: 12px;
   border: 0;
@@ -582,7 +586,6 @@ header {
   .login-tarjeta { padding: 28px 24px; }
 }
 
-/* ===== Secciones del portal: servicios, médicos, horario, reseñas y ubicación ===== */
 .seccion-titulo {
   font-size: 28px;
   font-weight: 700;
@@ -593,7 +596,6 @@ header {
   color: var(--texto-suave);
 }
 
-/* Franja con otro tono para separar secciones sin usar blanco */
 .seccion-tonal {
   background: var(--superficie-alta);
 }
@@ -611,7 +613,6 @@ header {
   color: var(--azul);
 }
 
-/* Servicios (tarjeta elevada) */
 .servicio {
   height: 100%;
   padding: 24px;
@@ -638,7 +639,6 @@ header {
   color: var(--texto-suave);
 }
 
-/* Médicos */
 .medico {
   height: 100%;
   display: flex;
@@ -689,7 +689,6 @@ header {
   color: var(--sobre-azul-claro);
 }
 
-/* Horario */
 .horario-dias {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -732,7 +731,6 @@ header {
   .dia:last-child { grid-column: span 2; }
 }
 
-/* Reseñas */
 .estrellas {
   font-size: 18px;
   letter-spacing: 2px;
@@ -791,7 +789,6 @@ header {
   color: var(--texto-suave);
 }
 
-/* Contacto y ubicación */
 .tarjeta-contacto {
   height: 100%;
   display: flex;
@@ -833,19 +830,17 @@ header {
   .seccion-titulo { font-size: 24px; }
 }
 
-/* ===== Hero a todo el ancho con carrusel ===== */
 .hero-full {
   position: relative;
 }
 
-/* La imagen de cada diapositiva llega en la variable --imagen (la pone index.php) */
 .hero-slide {
   min-height: 560px;
   padding: 80px 0 104px;
   align-items: center;
   color: #FFFFFF;
   background-color: #0B4A82;
-  background-image: linear-gradient(100deg, rgba(5, 32, 66, .94) 0%, rgba(8, 62, 112, .66) 46%, rgba(11, 95, 165, .08) 100%), var(--imagen);
+  background-image: linear-gradient(100deg, rgba(5, 32, 66, .94) 0%, rgba(8, 62, 112, .66) 46%, rgba(11, 95, 165, .08) 100%), var(--imagen, none);
   background-size: cover;
   background-position: center;
 }
@@ -877,7 +872,6 @@ header {
   color: #DCE8F5;
 }
 
-/* Botón claro sobre fondo oscuro */
 .hero-slide .btn-primary {
   --bs-btn-color: #0B4A82;
   --bs-btn-bg: #F1F5FA;
@@ -890,14 +884,12 @@ header {
   --bs-btn-active-border-color: #CFE1F4;
 }
 
-/* Con una sola imagen se ocultan flechas y puntos */
 .carousel.una-sola .carousel-control-prev,
 .carousel.una-sola .carousel-control-next,
 .carousel.una-sola .carousel-indicators {
   display: none;
 }
 
-/* Flechas redondas */
 .hero-carrusel .carousel-control-prev,
 .hero-carrusel .carousel-control-next {
   width: 80px;
@@ -924,7 +916,6 @@ header {
   box-shadow: var(--elev-2);
 }
 
-/* Indicadores */
 .hero-carrusel .carousel-indicators {
   margin-bottom: 28px;
   gap: 8px;

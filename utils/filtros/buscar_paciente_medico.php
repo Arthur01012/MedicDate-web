@@ -1,19 +1,8 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Utilidad de filtro: búsqueda de pacientes atendidos para el perfil Médico.
- * Filtra por nombre, correo, teléfono, alergias o notas médicas.
- * Puede usarse mediante require_once o invocarse directamente vía HTTP (GET/POST JSON).
- */
-
 require_once __DIR__ . '/buscar_paciente.php';
 
-/**
- * @param array<int, array<string, mixed>> $pacientes
- * @param string $termino
- * @return array<int, array<string, mixed>>
- */
 function buscarPacienteMedico(array $pacientes, string $termino): array
 {
     $consulta = normalizarTextoFiltro($termino);

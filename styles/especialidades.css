@@ -1,7 +1,3 @@
-/* Estilos del módulo Especialidades (parte pública).
-   Usa las mismas variables de color de styles/estilos.css */
-
-/* Franja superior con el título de la página */
 .esp-banda {
   background: var(--superficie-alta);
   border-bottom: 1px solid var(--linea);
@@ -21,7 +17,6 @@
   color: var(--texto-suave);
 }
 
-/* Tarjeta de una especialidad (toda la tarjeta es un enlace) */
 .esp-tarjeta {
   height: 100%;
   display: flex;
@@ -41,7 +36,6 @@
   color: inherit;
 }
 
-/* Círculo con la inicial de la especialidad */
 .esp-inicial {
   display: flex;
   align-items: center;
@@ -75,7 +69,6 @@
   color: var(--azul);
 }
 
-/* Detalle de una especialidad */
 .esp-volver {
   display: inline-flex;
   align-items: center;
@@ -89,7 +82,7 @@
   max-width: 70ch;
   font-size: 17px;
   line-height: 1.6;
-  white-space: pre-line;   /* respeta los saltos de línea que escribe el administrador */
+  white-space: pre-line;
 }
 
 .esp-horarios {

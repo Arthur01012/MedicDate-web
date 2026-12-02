@@ -1,204 +1,418 @@
-/**
- * Controlador de la vista: Agenda general del asistente (SOLO LECTURA)
- * Vista PHP: pages/private/asistente/agenda_general.php
- */
-(function inicializarAsistenteAgenda() {
+(function initAgendaAsistenteUi() {
   'use strict';
 
-  const UI = window.MedicDateUI;
-  const Filtros = window.MedicDateFiltros;
-  const Service = window.AsistenteService;
+  const formDisp = document.getElementById('formDisponibilidad');
+  const contDisp = document.getElementById('resultadosDisponibilidadAsist');
+  const formFiltros = document.getElementById('formFiltrosAgenda');
+  const contLista = document.getElementById('resultadosListadoAsist');
+  const tabsLapso = document.getElementById('tabsLapsoAsist');
+  const btnLimpiar = document.getElementById('btnLimpiarFiltrosAgenda');
 
-  let estadoFiltros = Filtros.limpiarFiltros('asistente_agenda');
-  let modalCitaCtrl = null;
-  let paginador = null;
-  let medicosCargados = false;
-  let solicitudAgendaId = 0;
-  let inpFecha = null;
-  let selMedico = null;
-  let selEstado = null;
+  const selEspecialidad = document.getElementById('fEspecialidad');
+  const selMedico = document.getElementById('fMedico');
+  const selEstado = document.getElementById('fEstado');
+  const tplMedicos = document.getElementById('tplCatalogoMedicos');
+  const fDesde = document.getElementById('fDesde');
+  const fHasta = document.getElementById('fHasta');
+  const fLapsoHidden = document.getElementById('fLapsoHidden');
 
-  function renderResumen(resumen) {
-    document.getElementById('kpiCitasHoy').textContent = resumen.citas_hoy ?? 0;
-    document.getElementById('kpiProgramadas').textContent = resumen.programadas ?? 0;
-    document.getElementById('kpiPacientes').textContent = resumen.pacientes ?? 0;
-    document.getElementById('kpiMedicos').textContent = resumen.medicos ?? 0;
+  let ctrlDisp = null;
+  let ctrlLista = null;
+
+  function construirUrlFormulario(form, extras) {
+    const fd = new FormData(form);
+    const params = new URLSearchParams();
+    fd.forEach(function (val, key) {
+      const limpio = String(val || '').trim();
+      if (limpio !== '') {
+        params.set(key, limpio);
+      }
+    });
+    if (extras) {
+      Object.keys(extras).forEach(function (k) {
+        const v = String(extras[k] ?? '').trim();
+        if (v !== '') params.set(k, v);
+        else params.delete(k);
+      });
+    }
+    const base = form.getAttribute('action') || 'agenda_general.php';
+    const qs = params.toString();
+    return qs ? (base + '?' + qs) : base;
   }
 
-  function poblarSelectMedicos(medicos) {
-    if (medicosCargados) return;
-    const select = document.getElementById('filtroMedico');
-    if (!select) return;
-    const valorActual = select.value;
-    const lista = medicos || [];
-    let opciones = '<option value="">Todos</option>';
+  function sincronizarOcultos() {
+    if (formDisp && formFiltros) {
+      const dispMed = formDisp.querySelector('[name="disp_medico"]');
+      const dispFec = formDisp.querySelector('[name="disp_fecha"]');
+      const hidDispMed = formFiltros.querySelector('input[name="disp_medico"]');
+      const hidDispFec = formFiltros.querySelector('input[name="disp_fecha"]');
+      if (dispMed && hidDispMed) hidDispMed.value = dispMed.value;
+      if (dispFec && hidDispFec) hidDispFec.value = dispFec.value;
 
-    for (let i = 0; i < lista.length; i++) {
-      const m = lista[i];
-      opciones += `<option value="${m.id_empleado}">${UI.esc(m.nombre)}</option>`;
+      ['fecha_desde', 'fecha_hasta', 'lapso', 'id_especialidad', 'id_medico', 'estado'].forEach(function (campo) {
+        const origen = formFiltros.querySelector('[name="' + campo + '"]');
+        const destino = formDisp.querySelector('input[name="' + campo + '"]');
+        if (origen && destino) destino.value = origen.value;
+      });
+    }
+  }
+
+  async function actualizarSeccionesPorUrl(url, selectores, esDisp) {
+    if (esDisp) {
+      if (ctrlDisp) ctrlDisp.abort();
+      ctrlDisp = new AbortController();
+    } else {
+      if (ctrlLista) ctrlLista.abort();
+      ctrlLista = new AbortController();
+    }
+    const signal = esDisp ? ctrlDisp.signal : ctrlLista.signal;
+    const nodos = selectores.map(function (s) { return document.querySelector(s); }).filter(Boolean);
+    nodos.forEach(function (n) { n.classList.add('cargando-seccion'); });
+
+    try {
+      const resp = await window.fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: signal
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      let reemplazoExitoso = false;
+
+      selectores.forEach(function (sel) {
+        const actual = document.querySelector(sel);
+        const nuevo = doc.querySelector(sel);
+        if (actual && nuevo) {
+          actual.innerHTML = nuevo.innerHTML;
+          reemplazoExitoso = true;
+        }
+      });
+
+      if (!reemplazoExitoso) {
+        window.location.href = url;
+        return;
+      }
+      window.history.replaceState(null, '', url);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      window.location.href = url;
+    } finally {
+      nodos.forEach(function (n) { n.classList.remove('cargando-seccion'); });
+    }
+  }
+
+  function actualizarMedicosPorEspecialidad() {
+    if (!selEspecialidad || !selMedico || !tplMedicos) return;
+    const espId = selEspecialidad.value.trim();
+    const medicoPrevio = selMedico.value;
+    const todos = Array.from(tplMedicos.content.querySelectorAll('option'));
+
+    selMedico.innerHTML = '<option value="">Todos</option>';
+    let sigueSiendoValido = false;
+
+    todos.forEach(function (optOrig) {
+      const ids = (optOrig.getAttribute('data-especialidades') || '').split(',').filter(Boolean);
+      if (espId === '' || ids.indexOf(espId) !== -1) {
+        const opt = optOrig.cloneNode(true);
+        if (opt.value === medicoPrevio) {
+          opt.selected = true;
+          sigueSiendoValido = true;
+        }
+        selMedico.appendChild(opt);
+      }
+    });
+
+    if (!sigueSiendoValido) {
+      selMedico.value = '';
+    }
+  }
+
+  function dispararFiltroDisponibilidad() {
+    if (!formDisp || !contDisp) return;
+    sincronizarOcultos();
+    const url = construirUrlFormulario(formDisp);
+    actualizarSeccionesPorUrl(url, ['#resultadosDisponibilidadAsist', '#tabsLapsoAsist'], true);
+  }
+
+  function dispararFiltroListado(extras) {
+    if (!formFiltros || !contLista) return;
+    sincronizarOcultos();
+    const url = construirUrlFormulario(formFiltros, extras);
+    actualizarSeccionesPorUrl(url, ['#resultadosListadoAsist', '#tabsLapsoAsist'], false);
+  }
+
+  if (formDisp) {
+    formDisp.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      dispararFiltroDisponibilidad();
+    });
+    formDisp.querySelectorAll('select, input[type="date"]').forEach(function (el) {
+      el.addEventListener('change', dispararFiltroDisponibilidad);
+    });
+  }
+
+  if (formFiltros) {
+    formFiltros.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      dispararFiltroListado();
+    });
+
+    if (selEspecialidad) {
+      selEspecialidad.addEventListener('change', function () {
+        actualizarMedicosPorEspecialidad();
+        dispararFiltroListado();
+      });
     }
 
-    select.innerHTML = opciones;
-    select.value = valorActual;
-    medicosCargados = true;
+    [selMedico, selEstado].forEach(function (el) {
+      if (el) {
+        el.addEventListener('change', function () {
+          dispararFiltroListado();
+        });
+      }
+    });
+
+    [fDesde, fHasta].forEach(function (el) {
+      if (el) {
+        el.addEventListener('change', function () {
+          if (fLapsoHidden && ((fDesde && fDesde.value) || (fHasta && fHasta.value))) {
+            fLapsoHidden.value = 'todas';
+          }
+          dispararFiltroListado();
+        });
+      }
+    });
   }
 
-  function renderTablaCitas(citas) {
-    const tbody = document.getElementById('tbodyCitas');
-    const vacio = document.getElementById('estadoVacio');
+  if (btnLimpiar && formFiltros) {
+    btnLimpiar.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (fDesde) fDesde.value = '';
+      if (fHasta) fHasta.value = '';
+      if (selEspecialidad) selEspecialidad.value = '';
+      actualizarMedicosPorEspecialidad();
+      if (selMedico) selMedico.value = '';
+      if (selEstado) selEstado.value = '';
+      if (fLapsoHidden) fLapsoHidden.value = 'hoy';
+      dispararFiltroListado();
+    });
+  }
 
-    if (!citas || citas.length === 0) {
-      tbody.innerHTML = '';
-      vacio.textContent = 'No hay citas con esos filtros.';
-      vacio.classList.remove('oculto');
+  document.addEventListener('click', function (ev) {
+    const tabBtn = ev.target.closest('#tabsLapsoAsist a.fbtn');
+    if (tabBtn && formFiltros) {
+      ev.preventDefault();
+      const nuevoLapso = tabBtn.getAttribute('data-lapso') || 'hoy';
+      if (fLapsoHidden) fLapsoHidden.value = nuevoLapso;
+      if (fDesde) fDesde.value = '';
+      if (fHasta) fHasta.value = '';
+      dispararFiltroListado();
       return;
     }
 
-    vacio.classList.add('oculto');
-    let html = '';
-    for (let i = 0; i < citas.length; i++) {
-      const c = citas[i];
-      html += `
-      <tr>
-        <td>${UI.fechaCorta(c.fecha)}</td>
-        <td>${UI.esc(c.hora)}</td>
-        <td>${UI.esc(c.paciente)}</td>
-        <td>${UI.esc(c.medico)}</td>
-        <td>${UI.esc(c.especialidad)}</td>
-        <td>${UI.badgeEstado(c.estado, c.estado_etiqueta)}</td>
-        <td class="acc">
-          <button type="button" class="btn btn-o btn-s" data-ver-cita="${c.id_cita}">Ver</button>
-        </td>
-      </tr>
-    `;
+    const pagBtn = ev.target.closest('#resultadosListadoAsist .pag-controles a.pag-btn');
+    if (pagBtn && pagBtn.href) {
+      ev.preventDefault();
+      actualizarSeccionesPorUrl(pagBtn.href, ['#resultadosListadoAsist', '#tabsLapsoAsist'], false);
+      return;
     }
-    tbody.innerHTML = html;
-  }
 
-  async function cargarAgenda() {
-    const idActual = ++solicitudAgendaId;
-    try {
-      const data = await Service.obtenerAgendaGeneral(estadoFiltros);
-      if (idActual !== solicitudAgendaId) return;
+    const slotBtn = ev.target.closest('.btn-agendar-slot');
+    if (slotBtn) {
+      const modalCrear = document.getElementById('modalCrearCita');
+      if (!modalCrear) return;
+      const fecha = slotBtn.getAttribute('data-fecha') || '';
+      const hora = slotBtn.getAttribute('data-hora') || '';
+      const medico = slotBtn.getAttribute('data-medico') || '';
+      const medicoNombre = slotBtn.getAttribute('data-medico-nombre') || '';
+      const cons = slotBtn.getAttribute('data-consultorio') || '';
+      const consNombre = slotBtn.getAttribute('data-consultorio-nombre') || '';
 
-      if (data.usuario && data.usuario.nombre) {
-        document.getElementById('topbarUsuario').textContent = `${data.usuario.nombre} · Asistente`;
-        document.getElementById('topbarAvatar').textContent = UI.iniciales(data.usuario.nombre);
-      }
-      renderResumen(data.resumen || {});
-      poblarSelectMedicos(data.medicos || []);
+      const inputMedico = document.getElementById('crearIdMedico');
+      const inputCons = document.getElementById('crearIdConsultorio');
+      const inputFecha = document.getElementById('crearFecha');
+      const inputHora = document.getElementById('crearHora');
+      const resumenSlot = document.getElementById('resumenSlotSeleccionado');
 
-      let citasFiltradas = data.citas || [];
-      if (estadoFiltros.fecha) {
-        citasFiltradas = Filtros.filtrarCitasLapso(citasFiltradas, 'todas', estadoFiltros.fecha);
+      if (inputMedico) inputMedico.value = medico;
+      if (inputCons) inputCons.value = cons;
+      if (inputFecha) inputFecha.value = fecha;
+      if (inputHora) inputHora.value = hora;
+      if (resumenSlot) {
+        resumenSlot.textContent = `${medicoNombre} · ${fecha} a las ${hora}` + (consNombre ? ` · ${consNombre}` : '');
       }
-      if (estadoFiltros.estado) {
-        citasFiltradas = Filtros.filtrarPorEstado(citasFiltradas, estadoFiltros.estado);
-      }
-      if (paginador) {
-        paginador.establecerItems(citasFiltradas, true);
-      } else {
-        renderTablaCitas(citasFiltradas);
-      }
-    } catch (error) {
-      if (idActual !== solicitudAgendaId) return;
-      if (UI.manejarErrorApi(error, 'No se pudo cargar la agenda general.')) return;
-      if (paginador) paginador.establecerItems([], true);
-      const tbody = document.getElementById('tbodyCitas');
-      const vacio = document.getElementById('estadoVacio');
-      if (tbody) tbody.innerHTML = '';
-      if (vacio) {
-        vacio.textContent = error.message || 'No se pudo cargar la agenda general.';
-        vacio.classList.remove('oculto');
-      }
+      modalCrear.classList.add('on');
     }
-  }
+  });
 
-  async function abrirDetalleCita(idCita) {
-    try {
-      const data = await Service.obtenerDetalleCitaAsistente(idCita);
-      const c = data.cita;
-      if (!c) return;
+  const formReag = document.getElementById('formReagendarCita');
+  const selReagMed = document.getElementById('reagMedico');
+  const inpReagFecha = document.getElementById('reagFecha');
+  const inpReagHora = document.getElementById('reagHora');
+  const contBloques = document.getElementById('contenedorBloquesReag');
+  const txtEstadoBloque = document.getElementById('estadoSeleccionBloque');
+  const errReagBloque = document.getElementById('errReagBloque');
 
-      document.getElementById('modalCitaTitulo').textContent = 'Detalle de la cita';
-      document.getElementById('mcFechaHora').textContent = `${UI.fechaLarga(c.fecha)}, ${c.hora}`;
-      document.getElementById('mcPaciente').textContent = (c.paciente && c.paciente.nombre) || '—';
-      document.getElementById('mcTelefono').textContent = (c.paciente && c.paciente.telefono) || '—';
-      document.getElementById('mcMedico').textContent = (c.medico && c.medico.nombre) || '—';
-      document.getElementById('mcEspecialidad').textContent = c.especialidad || '—';
-      document.getElementById('mcMotivo').textContent = c.motivo || '—';
-      document.getElementById('mcEstado').innerHTML = UI.badgeEstado(c.estado, c.estado_etiqueta);
-
-      const camposAsistente = document.querySelectorAll('#modalCita .solo-asistente');
-      for (let i = 0; i < camposAsistente.length; i++) {
-        camposAsistente[i].classList.remove('oculto');
-      }
-
-      document.getElementById('mcSeccionDoctor').classList.add('oculto');
-      document.getElementById('btnCerrarModalCita').className = 'btn btn-p';
-      document.getElementById('btnGuardarNotas').classList.add('oculto');
-      document.getElementById('btnMarcarAtendida').classList.add('oculto');
-
-      modalCitaCtrl.backdrop.classList.add('on');
-    } catch (error) {
-      UI.manejarErrorApi(error, 'No se pudo cargar el detalle de la cita.');
-    }
-  }
-
-  function manejarCambioFecha() {
-    estadoFiltros.fecha = inpFecha.value;
-    cargarAgenda();
-  }
-
-  function manejarCambioMedico() {
-    estadoFiltros.id_medico = selMedico.value;
-    cargarAgenda();
-  }
-
-  function manejarCambioEstado() {
-    estadoFiltros.estado = selEstado.value;
-    cargarAgenda();
-  }
-
-  function manejarLimpiarFiltros() {
-    estadoFiltros = Filtros.limpiarFiltros('asistente_agenda');
-    inpFecha.value = '';
-    selMedico.value = '';
-    selEstado.value = '';
-    cargarAgenda();
-  }
-
-  function manejarClickTablaCitas(e) {
-    const btn = e.target.closest('[data-ver-cita]');
-    if (btn) {
-      abrirDetalleCita(Number(btn.dataset.verCita));
-    }
-  }
-
-  async function inicializarVista() {
-    const sesion = await UI.inicializarLayoutPrivado({ rol: 'asistente', navActivo: 'agenda' });
-    if (!sesion) return;
-    modalCitaCtrl = await UI.cargarModalCita();
-    paginador = UI.crearPaginador({
-      contenedorId: 'paginacionAgenda',
-      porPagina: 20,
-      etiqueta: 'citas',
-      onCambio: renderTablaCitas
+  function vincularClickPildoras() {
+    if (!contBloques || !inpReagHora) return;
+    contBloques.querySelectorAll('.bloque-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        contBloques.querySelectorAll('.bloque-pill').forEach(function (b) {
+          b.classList.remove('seleccionado');
+        });
+        btn.classList.add('seleccionado');
+        const hora = btn.getAttribute('data-hora') || '';
+        inpReagHora.value = hora;
+        if (txtEstadoBloque) {
+          txtEstadoBloque.textContent = 'Bloque seleccionado: ' + hora + ' hrs.';
+        }
+        if (errReagBloque) {
+          errReagBloque.classList.add('oculto');
+          errReagBloque.textContent = '';
+        }
+      });
     });
-
-    inpFecha = document.getElementById('filtroFecha');
-    selMedico = document.getElementById('filtroMedico');
-    selEstado = document.getElementById('filtroEstado');
-    const btnLimpiar = document.getElementById('btnLimpiarFiltros');
-
-    inpFecha.addEventListener('change', manejarCambioFecha);
-    selMedico.addEventListener('change', manejarCambioMedico);
-    selEstado.addEventListener('change', manejarCambioEstado);
-    btnLimpiar.addEventListener('click', manejarLimpiarFiltros);
-    document.getElementById('tbodyCitas').addEventListener('click', manejarClickTablaCitas);
-
-    await cargarAgenda();
   }
 
-  document.addEventListener('DOMContentLoaded', inicializarVista);
+  async function recargarBloquesReagendamiento() {
+    if (!formReag || !selReagMed || !inpReagFecha || !contBloques || !inpReagHora) return;
+    const idMed = selReagMed.value;
+    const fecha = inpReagFecha.value;
+    const excluirCita = formReag.getAttribute('data-excluir-cita') || '0';
+
+    inpReagHora.value = '';
+    if (txtEstadoBloque) {
+      txtEstadoBloque.textContent = 'Consultando bloques disponibles…';
+    }
+    contBloques.innerHTML = '<span style="font-size:14px;color:var(--suave)">Cargando bloques…</span>';
+
+    if (!idMed || !fecha) {
+      contBloques.innerHTML = '<span style="font-size:14px;color:var(--suave)">Selecciona médico y fecha.</span>';
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams({
+        id_medico: idMed,
+        fecha: fecha,
+        excluir_cita: excluirCita
+      });
+      const resp = await window.fetch('./bloques_disponibles.php?' + params.toString(), {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await resp.json();
+      const espacios = Array.isArray(data && data.espacios) ? data.espacios : [];
+
+      contBloques.innerHTML = '';
+      if (!data.exito || espacios.length === 0) {
+        contBloques.innerHTML = '<span style="font-size:14px;color:var(--suave)">No hay bloques configurados para este médico en la fecha elegida.</span>';
+        if (txtEstadoBloque) txtEstadoBloque.textContent = 'Elige otra fecha con disponibilidad.';
+        return;
+      }
+
+      let libres = 0;
+      espacios.forEach(function (bl) {
+        const est = String(bl.estado_espacio || 'disponible');
+        const esActual = est === 'actual' || Boolean(bl.es_cita_actual);
+        const habilitado = est === 'disponible';
+        if (habilitado) libres++;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bloque-pill' + (esActual ? ' es-actual' : '');
+        btn.setAttribute('data-hora', bl.hora || '');
+        btn.disabled = !habilitado;
+        btn.title = esActual
+          ? 'Bloque actual de esta cita'
+          : (est === 'bloqueado' ? ('Bloqueado: ' + ((bl.bloqueo && bl.bloqueo.motivo) || '')) : (est === 'ocupado' ? 'Ocupado por otra cita' : 'Disponible'));
+        btn.textContent = (bl.hora || '') + (esActual ? ' (Actual)' : '');
+        contBloques.appendChild(btn);
+      });
+
+      if (txtEstadoBloque) {
+        txtEstadoBloque.textContent = libres > 0
+          ? 'Haz clic en uno de los ' + libres + ' bloques libres para seleccionarlo.'
+          : 'No quedan bloques libres en esta fecha. Elige otro día.';
+      }
+      vincularClickPildoras();
+    } catch (_) {
+      contBloques.innerHTML = '<span style="font-size:14px;color:var(--rojo)">No fue posible cargar los bloques. Intenta cambiar la fecha nuevamente.</span>';
+    }
+  }
+
+  vincularClickPildoras();
+  if (selReagMed) selReagMed.addEventListener('change', recargarBloquesReagendamiento);
+  if (inpReagFecha) inpReagFecha.addEventListener('change', recargarBloquesReagendamiento);
+
+  if (formReag) {
+    formReag.addEventListener('submit', function (ev) {
+      if (!inpReagHora || !inpReagHora.value) {
+        ev.preventDefault();
+        if (errReagBloque) {
+          errReagBloque.textContent = 'Selecciona primero un bloque de horario disponible.';
+          errReagBloque.classList.remove('oculto');
+        }
+      }
+    });
+  }
+
+  const modalCrear = document.getElementById('modalCrearCita');
+  const btnCerrarCrear = document.getElementById('btnCerrarModalCrear');
+  const filtroPac = document.getElementById('filtroPacienteCita');
+  const selectPac = document.getElementById('crearIdPaciente');
+
+  const opcionesOriginales = selectPac
+    ? Array.from(selectPac.options).map(function (opt) {
+        return {
+          value: opt.value,
+          text: opt.textContent,
+          texto: (opt.getAttribute('data-texto') || opt.textContent || '').toLowerCase()
+        };
+      })
+    : [];
+
+  if (btnCerrarCrear && modalCrear) {
+    btnCerrarCrear.addEventListener('click', function () {
+      modalCrear.classList.remove('on');
+    });
+    modalCrear.addEventListener('click', function (ev) {
+      if (ev.target === modalCrear) {
+        modalCrear.classList.remove('on');
+      }
+    });
+  }
+
+  if (filtroPac && selectPac) {
+    filtroPac.addEventListener('input', function () {
+      const q = filtroPac.value.trim().toLowerCase();
+      const selActual = selectPac.value;
+      selectPac.innerHTML = '';
+      opcionesOriginales.forEach(function (item, idx) {
+        if (idx === 0 || q === '' || item.texto.indexOf(q) !== -1) {
+          const opt = document.createElement('option');
+          opt.value = item.value;
+          opt.textContent = item.text;
+          if (item.value === selActual) opt.selected = true;
+          selectPac.appendChild(opt);
+        }
+      });
+    });
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      if (modalCrear && modalCrear.classList.contains('on')) {
+        modalCrear.classList.remove('on');
+        return;
+      }
+      const modalCita = document.getElementById('modalCita');
+      if (modalCita) {
+        const cerrar = modalCita.querySelector('.pie a.btn');
+        if (cerrar) window.location.href = cerrar.href;
+      }
+    }
+  });
 })();

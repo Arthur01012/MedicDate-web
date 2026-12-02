@@ -1,12 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Utilidad de filtro: búsqueda de pacientes para el perfil Asistente.
- * Filtra una lista de pacientes por nombre, correo o teléfono (insensible a mayúsculas y acentos).
- * Puede usarse mediante require_once o invocarse directamente vía HTTP (GET/POST JSON).
- */
-
 function normalizarTextoFiltro(?string $texto): string
 {
     $reemplazos = [
@@ -20,11 +14,6 @@ function normalizarTextoFiltro(?string $texto): string
     return preg_replace('/\s+/', ' ', $minusculas) ?? $minusculas;
 }
 
-/**
- * @param array<int, array<string, mixed>> $pacientes
- * @param string $termino
- * @return array<int, array<string, mixed>>
- */
 function buscarPacienteAsistente(array $pacientes, string $termino): array
 {
     $consulta = normalizarTextoFiltro($termino);
@@ -50,7 +39,6 @@ function buscarPacienteAsistente(array $pacientes, string $termino): array
     return $resultado;
 }
 
-// Si el archivo se invoca directamente por HTTP, exigir sesión autorizada antes de procesar
 if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && basename((string) $_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     require_once __DIR__ . '/../../includes/sesion.php';
     exigirSesionJsonInterna(['asistente', 'administrador']);

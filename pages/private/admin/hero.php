@@ -1,18 +1,12 @@
 <?php
 $rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
-
-if (!function_exists('e')) {
-    function e($texto)
-    {
-        return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-}
+require_once __DIR__ . '/../../../includes/helpers_vista.php';
 
 $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
+$enviado  = null;
 
-// Guardar (agregar o editar)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -31,7 +25,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
             $error = 'Escribe el título.';
         }
 
-        // Subir imagen con validación de error, extensión, tamaño y MIME real (fail-closed)
         $archivoSubidoNuevo = null;
         if ($error === '' && !empty($_FILES['imagen']['name'])) {
             $codigoErrorArchivo = (int) ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE);
@@ -110,13 +103,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
             }
             if ($archivoSubidoNuevo !== null && is_file($archivoSubidoNuevo)) {
                 @unlink($archivoSubidoNuevo);
+                $imagenRuta = trim((string) ($_POST['imagen_actual'] ?? ''));
             }
             $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la imagen del hero.';
         }
+
+        $enviado = [
+            'id_slide'    => $id,
+            'titulo'      => $tituloSlide,
+            'texto'       => $texto,
+            'boton_texto' => $botonTexto,
+            'enlace'      => $enlace,
+            'imagen_ruta' => $imagenRuta,
+            'color_fondo' => $colorFondo,
+            'orden'       => $orden,
+            'activo'      => $activoSlide,
+        ];
     }
 }
 
-// Eliminar
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -135,7 +140,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
     }
 }
 
-// Datos de la pantalla
 $respSlides = consumirEndpointApi('portal/hero.php', 'GET', ['modo' => 'admin'], null, $tokenApi);
 $slides = ($respSlides['ok'] && is_array($respSlides['datos']['slides'] ?? null))
     ? $respSlides['datos']['slides']
@@ -173,7 +177,7 @@ $activo = 'hero';
 $titulo = 'Imágenes del hero';
 $aviso  = ['guardado' => 'La imagen se guardó.', 'eliminado' => 'La imagen se eliminó.'][$_GET['ok'] ?? ''] ?? '';
 
-$form = $editar ?? [
+$form = $enviado ?? $editar ?? [
     'id_slide'    => 0,
     'titulo'      => '',
     'texto'       => '',
@@ -192,7 +196,7 @@ $csrf = tokenCsrf();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Imágenes del hero</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -261,7 +265,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: agregar / editar imagen del hero -->
     <div class="modal-backdrop" id="modalSlide" role="dialog" aria-modal="true" aria-labelledby="modalSlideTitulo">
         <div class="mc">
             <h3 id="modalSlideTitulo"><?= $editar ? 'Editar imagen del hero' : 'Agregar imagen del hero' ?></h3>
@@ -318,7 +321,6 @@ $csrf = tokenCsrf();
         </div>
     </div>
 
-    <!-- Ventana: confirmar eliminación -->
     <?php if ($eliminar): ?>
         <div class="modal-backdrop" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
             <div class="mc" style="max-width:420px">

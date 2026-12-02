@@ -13,7 +13,6 @@ $tokenApi = obtenerTokenSesionWeb();
 $error    = '';
 $enviado  = null;
 
-// ---------- Guardar ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'Tu formulario expiró por seguridad. Recarga la página e inténtalo de nuevo.';
@@ -38,7 +37,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---------- Datos de la pantalla ----------
 $respActual = consumirEndpointApi('portal/aviso.php', 'GET', [], null, $tokenApi);
 $actual = ($respActual['ok'] && is_array($respActual['datos']['aviso'] ?? null))
     ? $respActual['datos']['aviso']
