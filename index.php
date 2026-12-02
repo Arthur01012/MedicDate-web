@@ -56,11 +56,9 @@ require __DIR__ . '/includes/header.php';
                         </div>
                     <?php else: ?>
                         <?php foreach ($slides as $i => $slide):
-                            $imagenRuta = esRutaImagenPermitida((string) ($slide['imagen_ruta'] ?? ''), 'img/hero')
-                                ? (string) $slide['imagen_ruta']
-                                : '';
-                            $cssImagen = $imagenRuta !== ''
-                                ? "url('" . e($baseSitio . $imagenRuta) . "')"
+                            $srcHero = urlImagenSitio((string) ($slide['imagen_ruta'] ?? ''), $baseSitio, 'img/hero');
+                            $cssImagen = $srcHero !== ''
+                                ? "url('" . e($srcHero) . "')"
                                 : 'none';
                             $colorFondo = sanitizarColorHex((string) ($slide['color_fondo'] ?? ''), '#0B4A82');
                             $enlaceSeguro = sanitizarEnlaceHero((string) ($slide['enlace'] ?? ''));

@@ -799,24 +799,81 @@ span.pag-btn.disabled {
   margin-bottom: 16px;
 }
 
-/* Cuadrícula de disponibilidad de horarios (Asistente y Médico) */
+/* Fila horizontal deslizable de espacios disponibles (Asistente y Médico) */
 .disp-resumen {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  margin: 10px 0 16px;
+  margin: 10px 0 12px;
   font-size: 14px;
   color: var(--suave);
 }
 
-.disp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+.disp-carrusel-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.disp-nav {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.disp-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--campo);
+  color: var(--azul);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disp-nav-btn:hover {
+  background: var(--azul-claro);
+  border-color: var(--azul);
+}
+
+.disp-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 12px;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.disp-grid::-webkit-scrollbar {
+  height: 8px;
+}
+
+.disp-grid::-webkit-scrollbar-track {
+  background: var(--alta);
+  border-radius: 999px;
+}
+
+.disp-grid::-webkit-scrollbar-thumb {
+  background: #8FA8C2;
+  border-radius: 999px;
 }
 
 .slot-card {
+  flex: 0 0 205px;
+  min-width: 205px;
+  max-width: 220px;
+  scroll-snap-align: start;
   border-radius: 12px;
   padding: 12px;
   border: 1px solid var(--linea);
@@ -825,6 +882,74 @@ span.pag-btn.disabled {
   flex-direction: column;
   gap: 6px;
   transition: box-shadow .15s, border-color .15s;
+}
+
+/* Selector horizontal de bloques para reagendar (homologado con app móvil) */
+.bloques-reag-fila {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  scroll-behavior: smooth;
+}
+
+.bloques-reag-fila::-webkit-scrollbar {
+  height: 7px;
+}
+
+.bloques-reag-fila::-webkit-scrollbar-thumb {
+  background: #8FA8C2;
+  border-radius: 999px;
+}
+
+.bloque-pill {
+  flex: 0 0 auto;
+  min-width: 92px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: var(--campo);
+  color: var(--texto);
+  font: 600 14px Montserrat, Arial, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+
+.bloque-pill:hover:not(:disabled) {
+  background: var(--azul-claro);
+  border-color: var(--azul);
+  color: var(--azul-osc);
+}
+
+.bloque-pill.seleccionado {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #fff;
+  box-shadow: var(--e1);
+}
+
+.bloque-pill.es-actual {
+  border-style: dashed;
+  border-color: var(--azul);
+  color: var(--azul-osc);
+}
+
+.bloque-pill:disabled {
+  opacity: .48;
+  background: var(--alta);
+  border-color: var(--linea);
+  color: var(--suave);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+html.js-activo .js-submit-manual {
+  display: none !important;
 }
 
 .slot-card:hover {

@@ -163,7 +163,8 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Pacientes</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <script>document.documentElement.classList.add('js-activo');</script>
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -191,10 +192,10 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
                     <a class="btn btn-p btn-s" href="<?= e($urlBaseTabla) ?>#modalFormPaciente">+ Registrar paciente</a>
                 </div>
 
-                <form method="get" action="pacientes.php" class="filt">
+                <form method="get" action="pacientes.php" class="filt" id="formBuscarPacientes">
                     <div class="campo" style="flex:1;min-width:240px">
                         <label for="busqPac">Buscar por CURP, nombre, teléfono o municipio</label>
-                        <input id="busqPac" name="busqueda" type="search" value="<?= e($busqueda) ?>" placeholder="Ej. CURP de 18 caracteres, nombre o Huejutla…">
+                        <input id="busqPac" name="busqueda" type="search" autocomplete="off" value="<?= e($busqueda) ?>" placeholder="Ej. CURP de 18 caracteres, nombre o Huejutla…">
                     </div>
                     <div class="campo" style="min-width:150px">
                         <label for="estPac">Estado</label>
@@ -204,7 +205,7 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
                             <option value="todos" <?= $estadoFiltro === 'todos' ? 'selected' : '' ?>>Todos</option>
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Buscar</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Buscar</button>
                     <?php if ($busqueda !== '' || $estadoFiltro !== 'activo'): ?>
                         <a class="btn btn-o btn-s" style="height:44px" href="pacientes.php">Limpiar</a>
                     <?php endif; ?>
@@ -475,6 +476,6 @@ $urlBaseTabla = construirUrlQuery('pacientes.php', array_merge($filtrosBase, ['p
         </div>
     <?php endif; ?>
 
-    <script src="../../../scripts/asistente/pacientes.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/asistente/pacientes.js', '../../../')) ?>"></script>
 </body>
 </html>

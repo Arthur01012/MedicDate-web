@@ -5,8 +5,10 @@ $rolesPermitidos = ['administrador'];
 require __DIR__ . '/../../../includes/guardia.php';
 require_once __DIR__ . '/../../../includes/helpers_vista.php';
 
-$tokenApi = obtenerTokenSesionWeb();
-$error    = '';
+$tokenApi       = obtenerTokenSesionWeb();
+$error          = '';
+$abrirModalForm = false;
+$enviado        = null;
 
 function colorBadgeClase(string $color): string
 {
@@ -68,6 +70,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo desactivar el tipo de publicación.';
+    } elseif ($accion === 'activar_tipo') {
+        $idTipo = (int) ($_POST['id_tipo_publicacion'] ?? 0);
+        $resp = consumirEndpointApi('consejos/gestionar_consejos.php', 'POST', [], [
+            'accion'              => 'activar_tipo',
+            'id_tipo_publicacion' => $idTipo,
+        ], $tokenApi);
+
+        if ($resp['ok']) {
+            header('Location: consejos.php?ok=tipo_activado#modalTipos', true, 303);
+            exit;
+        }
+        $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo activar el tipo de publicación.';
     } elseif ($accion === 'eliminar') {
         $idContenido = (int) ($_POST['id_contenido'] ?? 0);
         $resp = consumirEndpointApi('consejos/gestionar_consejos.php', 'POST', [], [
@@ -90,7 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $fechaBaja         = trim((string) ($_POST['fecha_baja'] ?? ''));
         $publicada         = isset($_POST['publicada']);
         $quitarImagen      = isset($_POST['quitar_imagen']);
-        $imagenRuta        = $quitarImagen ? '' : trim((string) ($_POST['imagen_actual'] ?? ''));
+        $imagenActual      = ltrim(trim((string) ($_POST['imagen_actual'] ?? '')), '/');
+        $imagenRuta        = $quitarImagen ? '' : $imagenActual;
 
         if ($idTipoPublicacion <= 0) {
             $error = 'Selecciona un tipo de publicación.';
@@ -148,8 +163,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $nombreArchivo = 'noticia_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
                     $destinoAbs = $carpeta . $nombreArchivo;
                     if (move_uploaded_file($tmpArchivo, $destinoAbs)) {
+                        @chmod($destinoAbs, 0644);
                         $imagenRuta = 'img/noticias/' . $nombreArchivo;
                         $archivoSubidoNuevo = $destinoAbs;
+                        $quitarImagen = false;
                     } else {
                         $error = 'No se pudo guardar la imagen en el servidor.';
                     }
@@ -166,6 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'resumen'             => $resumenPub,
                 'contenido'           => $contenidoPub,
                 'imagen_ruta'         => $imagenRuta,
+                'quitar_imagen'       => $quitarImagen,
                 'fecha_publicacion'   => $fechaPub,
                 'fecha_baja'          => $fechaBaja,
                 'publicada'           => $publicada,
@@ -180,8 +198,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($archivoSubidoNuevo !== null && is_file($archivoSubidoNuevo)) {
                 @unlink($archivoSubidoNuevo);
             }
+            $imagenRuta = $quitarImagen ? '' : $imagenActual;
             $error = $resp['error'] !== '' ? $resp['error'] : 'No se pudo guardar la publicación.';
         }
+
+        // Conservar valores del formulario e imagen_actual ante cualquier error para no perder la ruta
+        $abrirModalForm = true;
+        $enviado = [
+            'id_contenido'            => $idContenido,
+            'id_tipo_publicacion'     => $idTipoPublicacion,
+            'titulo'                  => $tituloPub,
+            'resumen'                 => $resumenPub,
+            'contenido'               => $contenidoPub,
+            'imagen_ruta'             => $imagenRuta,
+            'fecha_publicacion_input' => $fechaPub,
+            'fecha_baja_input'        => $fechaBaja,
+            'estado_bd'               => $publicada ? 'publicado' : 'borrador',
+        ];
     }
 }
 
@@ -203,6 +236,9 @@ $publicaciones = ($respLista['ok'] && is_array($respLista['datos']['publicacione
 $tiposPublicacion = ($respLista['ok'] && is_array($respLista['datos']['tipos_publicacion'] ?? null))
     ? $respLista['datos']['tipos_publicacion']
     : [];
+$tiposPublicacionTodos = ($respLista['ok'] && is_array($respLista['datos']['tipos_publicacion_todos'] ?? null))
+    ? $respLista['datos']['tipos_publicacion_todos']
+    : $tiposPublicacion;
 
 if (!$respLista['ok'] && $error === '') {
     $error = $respLista['error'] !== '' ? $respLista['error'] : 'No se pudieron cargar las publicaciones.';
@@ -235,16 +271,17 @@ if (isset($_GET['eliminar']) && (int) $_GET['eliminar'] > 0) {
 $activo = 'consejos';
 $titulo = 'Consejos y noticias';
 $avisosMapa = [
-    'guardado'       => 'La publicación se guardó correctamente.',
+    'guardado'       => 'La publicación se guardó y ya es visible en el portal.',
     'programado'     => 'Publicación programada: se publicará automáticamente en la fecha y hora indicadas.',
     'eliminado'      => 'La publicación se eliminó correctamente.',
     'tipo_creado'    => 'Tipo de publicación agregado correctamente.',
     'tipo_eliminado' => 'Tipo de publicación desactivado correctamente.',
+    'tipo_activado'  => 'Tipo de publicación reactivado correctamente.',
 ];
 $aviso = $avisosMapa[(string) ($_GET['ok'] ?? '')] ?? '';
 
 $ahoraLocal = date('Y-m-d\TH:i');
-$form = $editar ?? [
+$form = $enviado ?? $editar ?? [
     'id_contenido'            => 0,
     'id_tipo_publicacion'     => $tiposPublicacion[0]['id_tipo_publicacion'] ?? 0,
     'titulo'                  => '',
@@ -256,6 +293,7 @@ $form = $editar ?? [
     'estado_bd'               => 'publicado',
 ];
 $checkedActiva = ($form['estado_bd'] ?? 'publicado') !== 'borrador';
+$srcPreviewForm = urlImagenSitio((string) ($form['imagen_ruta'] ?? ''), '../../../', 'img/noticias');
 $csrf = tokenCsrf();
 ?>
 <!DOCTYPE html>
@@ -264,7 +302,7 @@ $csrf = tokenCsrf();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Consejos y noticias</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -277,7 +315,7 @@ $csrf = tokenCsrf();
                 <div class="alerta-ok"><?= e($aviso) ?></div>
             <?php endif; ?>
 
-            <?php if ($error !== ''): ?>
+            <?php if ($error !== '' && !$abrirModalForm): ?>
                 <div class="alerta-err"><?= e($error) ?></div>
             <?php endif; ?>
 
@@ -298,9 +336,9 @@ $csrf = tokenCsrf();
                 <!-- Filtros por tipo de publicación -->
                 <div class="filtro" style="margin-bottom:16px">
                     <a class="fbtn <?= $filtroTipo === '' ? 'on' : '' ?>" href="consejos.php">Todos</a>
-                    <?php foreach ($tiposPublicacion as $tp): ?>
+                    <?php foreach ($tiposPublicacionTodos as $tp): ?>
                         <a class="fbtn <?= $filtroTipo === $tp['slug'] ? 'on' : '' ?>" href="<?= e(construirUrlQuery('consejos.php', ['tipo' => $tp['slug']])) ?>">
-                            <?= e($tp['nombre']) ?>
+                            <?= e($tp['nombre']) ?><?= empty($tp['activo']) ? ' (Inactivo)' : '' ?>
                         </a>
                     <?php endforeach; ?>
                 </div>
@@ -319,11 +357,13 @@ $csrf = tokenCsrf();
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($paginacion['items'] as $pub): ?>
+                            <?php foreach ($paginacion['items'] as $pub):
+                                $srcThumb = urlImagenSitio((string) ($pub['imagen_ruta'] ?? ''), '../../../', 'img/noticias');
+                            ?>
                                 <tr>
                                     <td>
-                                        <?php if (!empty($pub['imagen_ruta'])): ?>
-                                            <img class="thumb-noticia" src="../../../<?= e($pub['imagen_ruta']) ?>" alt="<?= e($pub['titulo']) ?>">
+                                        <?php if ($srcThumb !== ''): ?>
+                                            <img class="thumb-noticia" src="<?= e($srcThumb) ?>" alt="<?= e($pub['titulo']) ?>">
                                         <?php else: ?>
                                             <span style="font-size:12px;color:var(--suave)">Sin imagen</span>
                                         <?php endif; ?>
@@ -359,9 +399,13 @@ $csrf = tokenCsrf();
     </div>
 
     <!-- Modal: Agregar / Editar publicación -->
-    <div class="modal-backdrop" id="modalPublicacion" role="dialog" aria-modal="true" aria-labelledby="tituloModalPublicacion">
+    <div class="modal-backdrop <?= ($editar !== null || $abrirModalForm) ? 'on' : '' ?>" id="modalPublicacion" role="dialog" aria-modal="true" aria-labelledby="tituloModalPublicacion">
         <div class="mc mc-lg">
-            <h3 id="tituloModalPublicacion"><?= $editar ? 'Editar publicación' : 'Agregar publicación' ?></h3>
+            <h3 id="tituloModalPublicacion"><?= (int) $form['id_contenido'] > 0 ? 'Editar publicación' : 'Agregar publicación' ?></h3>
+
+            <?php if ($error !== '' && $abrirModalForm): ?>
+                <div class="alerta-err"><?= e($error) ?></div>
+            <?php endif; ?>
 
             <form method="post" action="consejos.php" enctype="multipart/form-data" id="formPublicacion">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -374,9 +418,14 @@ $csrf = tokenCsrf();
                         <label for="pubTipo">Tipo de publicación *</label>
                         <select id="pubTipo" name="id_tipo_publicacion" required>
                             <option value="">Selecciona…</option>
-                            <?php foreach ($tiposPublicacion as $tp): ?>
-                                <option value="<?= (int) $tp['id_tipo_publicacion'] ?>" <?= ((int) ($form['id_tipo_publicacion'] ?? 0) === (int) $tp['id_tipo_publicacion']) ? 'selected' : '' ?>>
-                                    <?= e($tp['nombre']) ?>
+                            <?php foreach ($tiposPublicacionTodos as $tp):
+                                $esSeleccionado = ((int) ($form['id_tipo_publicacion'] ?? 0) === (int) $tp['id_tipo_publicacion']);
+                                if (empty($tp['activo']) && !$esSeleccionado) {
+                                    continue;
+                                }
+                            ?>
+                                <option value="<?= (int) $tp['id_tipo_publicacion'] ?>" <?= $esSeleccionado ? 'selected' : '' ?>>
+                                    <?= e($tp['nombre']) ?><?= empty($tp['activo']) ? ' (Inactivo)' : '' ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -400,11 +449,11 @@ $csrf = tokenCsrf();
                 <div class="campo">
                     <label for="pubImagen">Imagen de portada (JPG, PNG o WEBP, máximo 5 MB — se guarda en img/noticias/)</label>
                     <input id="pubImagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
-                    <div class="preview-img-box <?= empty($form['imagen_ruta']) ? 'oculto' : '' ?>" id="previewImagenWrap">
-                        <img id="previewImagen" src="<?= !empty($form['imagen_ruta']) ? ('../../../' . e($form['imagen_ruta'])) : '' ?>" alt="Vista previa">
+                    <div class="preview-img-box <?= $srcPreviewForm === '' ? 'oculto' : '' ?>" id="previewImagenWrap">
+                        <img id="previewImagen" src="<?= e($srcPreviewForm) ?>" alt="Vista previa">
                     </div>
                     <?php if (!empty($form['imagen_ruta'])): ?>
-                        <small style="color:var(--suave)">Actual: <?= e($form['imagen_ruta']) ?></small>
+                        <small style="color:var(--suave)">Actual: <?= e($form['imagen_ruta']) ?> (se conserva automáticamente al actualizar).</small>
                         <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px;font-weight:400">
                             <input type="checkbox" name="quitar_imagen" value="1" style="width:16px;height:16px">
                             Quitar imagen actual
@@ -416,7 +465,7 @@ $csrf = tokenCsrf();
                     <div class="campo">
                         <label for="pubFecha">Fecha y hora de publicación *</label>
                         <input id="pubFecha" name="fecha_publicacion" type="datetime-local" value="<?= e($form['fecha_publicacion_input'] ?: $ahoraLocal) ?>" required>
-                        <small style="color:var(--suave)">Si eliges una fecha futura se programará automáticamente.</small>
+                        <small style="color:var(--suave)">Con la fecha/hora actual se publica al instante; una fecha futura la programa automáticamente.</small>
                     </div>
                     <div class="campo">
                         <label for="pubFechaBaja">Fecha y hora de baja (opcional)</label>
@@ -434,18 +483,18 @@ $csrf = tokenCsrf();
 
                 <div class="pie">
                     <a class="btn btn-o" href="consejos.php">Cancelar</a>
-                    <button type="submit" class="btn btn-p"><?= $editar ? 'Guardar cambios' : 'Guardar publicación' ?></button>
+                    <button type="submit" class="btn btn-p"><?= (int) $form['id_contenido'] > 0 ? 'Guardar cambios' : 'Guardar publicación' ?></button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal: Gestionar tipos de publicación dinámicos -->
+    <!-- Modal: Gestionar tipos de publicación dinámicos (con opción de Desactivar y Reactivar) -->
     <div class="modal-backdrop" id="modalTipos" role="dialog" aria-modal="true" aria-labelledby="tituloModalTipos">
         <div class="mc">
             <h3 id="tituloModalTipos">Tipos de publicación</h3>
             <p style="margin:0 0 14px;font-size:14px;color:var(--suave)">
-                Agrega nuevas categorías además de Consejos y Noticias (ej. Campañas, Comunicados, Jornadas).
+                Agrega nuevas categorías, desactiva las que no ocupes temporalmente o vuelve a activarlas en cualquier momento.
             </p>
 
             <form method="post" action="consejos.php" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--linea)">
@@ -471,17 +520,24 @@ $csrf = tokenCsrf();
             </form>
 
             <div class="hist-lista">
-                <?php foreach ($tiposPublicacion as $tp): ?>
-                    <div class="hist-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <?php foreach ($tiposPublicacionTodos as $tp):
+                    $tipoEstaActivo = !empty($tp['activo']);
+                ?>
+                    <div class="hist-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;<?= $tipoEstaActivo ? '' : 'opacity:.82' ?>">
                         <div>
                             <span class="badge <?= colorBadgeClase((string) ($tp['color_badge'] ?? 'azul')) ?>"><?= e($tp['nombre']) ?></span>
                             <small style="color:var(--suave);margin-left:6px">/<?= e($tp['slug']) ?></small>
+                            <?php if (!$tipoEstaActivo): ?>
+                                <span class="badge b-gris" style="margin-left:6px;font-size:11px">Inactivo</span>
+                            <?php endif; ?>
                         </div>
                         <form method="post" action="consejos.php" style="margin:0">
                             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                            <input type="hidden" name="accion" value="eliminar_tipo">
+                            <input type="hidden" name="accion" value="<?= $tipoEstaActivo ? 'eliminar_tipo' : 'activar_tipo' ?>">
                             <input type="hidden" name="id_tipo_publicacion" value="<?= (int) $tp['id_tipo_publicacion'] ?>">
-                            <button type="submit" class="btn btn-r btn-s">Desactivar</button>
+                            <button type="submit" class="btn <?= $tipoEstaActivo ? 'btn-r' : 'btn-o' ?> btn-s">
+                                <?= $tipoEstaActivo ? 'Desactivar' : 'Activar' ?>
+                            </button>
                         </form>
                     </div>
                 <?php endforeach; ?>
@@ -495,7 +551,7 @@ $csrf = tokenCsrf();
 
     <!-- Modal: Confirmar eliminación -->
     <?php if ($eliminar): ?>
-        <div class="modal-backdrop" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="tituloEliminarPub">
+        <div class="modal-backdrop on" id="modalEliminar" role="dialog" aria-modal="true" aria-labelledby="tituloEliminarPub">
             <div class="mc" style="max-width:440px">
                 <h3 id="tituloEliminarPub">¿Eliminar publicación?</h3>
                 <p style="color:var(--suave)">
@@ -514,6 +570,6 @@ $csrf = tokenCsrf();
         </div>
     <?php endif; ?>
 
-    <script src="../../../scripts/admin/consejos.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/admin/consejos.js', '../../../')) ?>"></script>
 </body>
 </html>

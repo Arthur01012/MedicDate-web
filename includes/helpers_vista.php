@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+date_default_timezone_set('America/Mexico_City');
+
 /**
  * Funciones auxiliares 100% procedimentales para renderizado PHP-First
  * (escape seguro, formato de fechas en español, badges y paginación de 20 elementos).
@@ -244,10 +246,33 @@ function sanitizarColorHex(?string $color, string $defecto = '#0B4A82'): string
 
 function esRutaImagenPermitida(?string $ruta, string $carpeta): bool
 {
-    $valor = trim((string) ($ruta ?? ''));
-    if ($valor === '' || str_contains($valor, '..')) {
+    $valor = ltrim(trim((string) ($ruta ?? '')), '/');
+    if ($valor === '' || str_contains($valor, '..') || str_contains($valor, '\\')) {
         return false;
     }
     $carpetaLimpia = trim($carpeta, '/');
-    return preg_match('#^' . preg_quote($carpetaLimpia, '#') . '/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)$#', $valor) === 1;
+    return preg_match('#^' . preg_quote($carpetaLimpia, '#') . '/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)$#i', $valor) === 1;
+}
+
+function urlAssetVersionado(string $rutaRelativa, string $prefijoRaiz = ''): string
+{
+    $limpia = ltrim(trim($rutaRelativa), '/');
+    $abs = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $limpia);
+    $ver = is_file($abs) ? (string) @filemtime($abs) : '1';
+    $sep = str_contains($limpia, '?') ? '&' : '?';
+    return $prefijoRaiz . $limpia . $sep . 'v=' . $ver;
+}
+
+function urlImagenSitio(?string $imagenRuta, string $prefijoRaiz = '', string $carpetaPermitida = 'img/noticias'): string
+{
+    $limpia = ltrim(trim((string) ($imagenRuta ?? '')), '/');
+    if (!esRutaImagenPermitida($limpia, $carpetaPermitida)) {
+        return '';
+    }
+    $abs = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $limpia);
+    if (is_file($abs)) {
+        $ver = (string) @filemtime($abs);
+        return $prefijoRaiz . $limpia . '?v=' . $ver;
+    }
+    return $prefijoRaiz . $limpia;
 }

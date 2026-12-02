@@ -17,9 +17,9 @@ $robotsFinal = trim((string) ($metaRobots ?? '')) ?: 'index, follow';
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= htmlspecialchars($rutaBase . 'styles/estilos.css', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="stylesheet">
+    <link href="<?= htmlspecialchars(function_exists('urlAssetVersionado') ? urlAssetVersionado('styles/estilos.css', $rutaBase) : ($rutaBase . 'styles/estilos.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="stylesheet">
     <?php foreach ($estilosExtra as $cssExtra): ?>
-        <link href="<?= htmlspecialchars($rutaBase . ltrim((string) $cssExtra, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="stylesheet">
+        <link href="<?= htmlspecialchars(function_exists('urlAssetVersionado') ? urlAssetVersionado((string) $cssExtra, $rutaBase) : ($rutaBase . ltrim((string) $cssExtra, '/')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="stylesheet">
     <?php endforeach; ?>
 </head>
 <body class="d-flex flex-column min-vh-100">

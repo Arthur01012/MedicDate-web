@@ -4,6 +4,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/cliente_api.php';
 require_once __DIR__ . '/../../includes/helpers_vista.php';
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+
 $idSolicitado = isset($_GET['id']);
 $idDetalle    = $idSolicitado ? max(0, (int) $_GET['id']) : 0;
 $filtroTipo   = strtolower(trim((string) ($_GET['tipo'] ?? '')));
@@ -116,10 +119,10 @@ require __DIR__ . '/../../includes/header.php';
             <?php if ($publicacionDetalle): ?>
                 <article class="consejo-articulo">
                     <?php
-                    $imagenDetalle = (string) ($publicacionDetalle['imagen_ruta'] ?? '');
-                    if (esRutaImagenPermitida($imagenDetalle, 'img/noticias')):
+                    $srcDetalle = urlImagenSitio((string) ($publicacionDetalle['imagen_ruta'] ?? ''), '../../', 'img/noticias');
+                    if ($srcDetalle !== ''):
                     ?>
-                        <img class="consejo-img-detalle" src="../../<?= e($imagenDetalle) ?>" alt="<?= e((string) ($publicacionDetalle['titulo'] ?? '')) ?>">
+                        <img class="consejo-img-detalle" src="<?= e($srcDetalle) ?>" alt="<?= e((string) ($publicacionDetalle['titulo'] ?? '')) ?>">
                     <?php endif; ?>
 
                     <?php if (!empty($publicacionDetalle['resumen'])): ?>
@@ -162,15 +165,16 @@ require __DIR__ . '/../../includes/header.php';
             <?php else: ?>
                 <div class="consejos-grid">
                     <?php foreach ($paginacion['items'] as $pub):
-                        $imagenPub = (string) ($pub['imagen_ruta'] ?? '');
+                        $srcPub = urlImagenSitio((string) ($pub['imagen_ruta'] ?? ''), '../../', 'img/noticias');
                         $tituloPub = (string) ($pub['titulo'] ?? '');
+                        $claseBanda = bandaTopClase((string) ($pub['tipo_slug'] ?? 'consejo'));
                     ?>
                         <article class="consejo-card">
                             <a class="consejo-card-enlace" href="<?= e(construirUrlQuery('consejos.php', ['id' => (int) ($pub['id_contenido'] ?? 0)])) ?>">
-                                <?php if (esRutaImagenPermitida($imagenPub, 'img/noticias')): ?>
-                                    <img class="consejo-img" src="../../<?= e($imagenPub) ?>" alt="<?= e($tituloPub) ?>" loading="lazy">
+                                <?php if ($srcPub !== ''): ?>
+                                    <img class="consejo-img" src="<?= e($srcPub) ?>" data-banda="<?= e($claseBanda) ?>" alt="<?= e($tituloPub) ?>" loading="lazy">
                                 <?php else: ?>
-                                    <div class="consejo-top <?= bandaTopClase((string) ($pub['tipo_slug'] ?? 'consejo')) ?>"></div>
+                                    <div class="consejo-top <?= $claseBanda ?>"></div>
                                 <?php endif; ?>
                                 <div class="consejo-body">
                                     <span class="consejo-badge <?= badgePublicoClase((string) ($pub['color_badge'] ?? 'azul')) ?>">

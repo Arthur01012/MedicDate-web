@@ -38,7 +38,7 @@ $etiquetaRol = 'Médico';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Resumen del médico</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">

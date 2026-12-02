@@ -107,7 +107,8 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedicDate | Mi agenda</title>
-    <link rel="stylesheet" href="../../../styles/panel_privado.css">
+    <script>document.documentElement.classList.add('js-activo');</script>
+    <link rel="stylesheet" href="<?= e(urlAssetVersionado('styles/panel_privado.css', '../../../')) ?>">
 </head>
 <body>
     <div class="priv">
@@ -136,7 +137,7 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                     <a class="btn btn-p btn-s" href="./horarios.php">Configurar horarios y bloqueos</a>
                 </div>
 
-                <form method="get" action="mi_agenda.php" class="filt">
+                <form method="get" action="mi_agenda.php" class="filt" id="formDispDoc">
                     <input type="hidden" name="fecha_desde" value="<?= e($fechaDesde) ?>">
                     <input type="hidden" name="fecha_hasta" value="<?= e($fechaHasta) ?>">
                     <input type="hidden" name="lapso" value="<?= e($lapso) ?>">
@@ -146,7 +147,7 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                         <label for="dispFechaDoc">Fecha a visualizar</label>
                         <input id="dispFechaDoc" name="disp_fecha" type="date" value="<?= e($dispFecha) ?>">
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Ver espacios</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Ver espacios</button>
                 </form>
 
                 <?php if ($errorDisp !== ''): ?>
@@ -155,18 +156,27 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                     <?php
                     $resEsp = $disponibilidad['resumen_espacios'] ?? [];
                     $espacios = is_array($disponibilidad['espacios'] ?? null) ? $disponibilidad['espacios'] : [];
+                    $fechaDispReal = (string) ($disponibilidad['fecha'] ?? $dispFecha);
                     ?>
-                    <div class="disp-resumen">
-                        <strong><?= e(fechaLargaEs($disponibilidad['fecha'] ?? $dispFecha)) ?></strong>
-                        <span class="badge b-ok"><?= (int) ($resEsp['disponibles'] ?? 0) ?> disponibles</span>
-                        <span class="badge b-azul"><?= (int) ($resEsp['ocupados'] ?? 0) ?> ocupados</span>
-                        <span class="badge b-rojo"><?= (int) ($resEsp['bloqueados'] ?? 0) ?> bloqueados</span>
+                    <div class="disp-carrusel-cab">
+                        <div class="disp-resumen">
+                            <strong><?= e(fechaLargaEs($fechaDispReal)) ?></strong>
+                            <span class="badge b-ok"><?= (int) ($resEsp['disponibles'] ?? 0) ?> disponibles</span>
+                            <span class="badge b-azul"><?= (int) ($resEsp['ocupados'] ?? 0) ?> ocupados</span>
+                            <span class="badge b-rojo"><?= (int) ($resEsp['bloqueados'] ?? 0) ?> bloqueados</span>
+                        </div>
+                        <?php if (count($espacios) > 3): ?>
+                            <div class="disp-nav" aria-label="Desplazar bloques de horario">
+                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispDoc" data-scroll-dir="-1" title="Desplazar a la izquierda">‹</button>
+                                <button type="button" class="disp-nav-btn" data-scroll-target="#carruselDispDoc" data-scroll-dir="1" title="Desplazar a la derecha">›</button>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <?php if (count($espacios) === 0): ?>
                         <div class="vacio" style="padding:20px 0">No tienes horarios de atención configurados para este día. Puedes agregarlos en <a href="./horarios.php">Horarios y bloqueos</a>.</div>
                     <?php else: ?>
-                        <div class="disp-grid">
+                        <div class="disp-grid" id="carruselDispDoc">
                             <?php foreach ($espacios as $sp): ?>
                                 <?php
                                 $tipoSp = (string) ($sp['estado_espacio'] ?? 'disponible');
@@ -176,6 +186,10 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                                 $claseCard = $tipoSp === 'ocupado'
                                     ? ('slot-ocupado' . ($esReagSp ? ' es-reag' : ''))
                                     : ($tipoSp === 'bloqueado' ? 'slot-bloqueado' : 'slot-libre');
+                                $urlBloquearSlot = construirUrlQuery('./horarios.php', [
+                                    'bloquear_inicio' => $fechaDispReal . 'T' . ($sp['hora'] ?? '09:00'),
+                                    'bloquear_fin'    => $fechaDispReal . 'T' . ($sp['hora_fin'] ?? '09:30'),
+                                ]) . '#modalBloqueo';
                                 ?>
                                 <div class="slot-card <?= $claseCard ?>">
                                     <div class="slot-hora">
@@ -207,7 +221,7 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                                         <?php if ($tipoSp === 'ocupado' && $citaSp): ?>
                                             <a class="btn btn-o btn-s" href="<?= e(construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, ['pag' => $paginacion['pagina'], 'ver_cita' => (int) $citaSp['id_cita']]))) ?>#modalCita">Atender / Notas</a>
                                         <?php elseif ($tipoSp === 'disponible'): ?>
-                                            <a class="btn btn-o btn-s" href="./horarios.php#modalBloqueo">Bloquear</a>
+                                            <a class="btn btn-o btn-s" href="<?= e($urlBloquearSlot) ?>">Bloquear</a>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -222,15 +236,16 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
                     <h2 style="font-size:20px">Mis citas</h2>
                     <div class="filtro" style="margin:0">
-                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'hoy', 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
-                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'semana', 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
-                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'mes', 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
-                        <a class="fbtn <?= ($lapso === 'todas' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'todas', 'disp_fecha' => $dispFecha])) ?>">Todas</a>
+                        <a class="fbtn <?= ($lapso === 'hoy' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'hoy', 'estado' => $estadoFiltro, 'disp_fecha' => $dispFecha])) ?>">Hoy</a>
+                        <a class="fbtn <?= ($lapso === 'semana' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'semana', 'estado' => $estadoFiltro, 'disp_fecha' => $dispFecha])) ?>">Próximos 7 días</a>
+                        <a class="fbtn <?= ($lapso === 'mes' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'mes', 'estado' => $estadoFiltro, 'disp_fecha' => $dispFecha])) ?>">Este mes</a>
+                        <a class="fbtn <?= ($lapso === 'todas' && $fechaDesde === '' && $fechaHasta === '') ? 'on' : '' ?>" href="<?= e(construirUrlQuery('mi_agenda.php', ['lapso' => 'todas', 'estado' => $estadoFiltro, 'disp_fecha' => $dispFecha])) ?>">Todas</a>
                     </div>
                 </div>
 
-                <form method="get" action="mi_agenda.php" class="filt">
+                <form method="get" action="mi_agenda.php" class="filt" id="formFiltrosDoc">
                     <input type="hidden" name="disp_fecha" value="<?= e($dispFecha) ?>">
+                    <input type="hidden" name="lapso" id="docLapsoHidden" value="<?= e($lapso) ?>">
                     <div class="campo" style="min-width:155px">
                         <label for="docDesde">Desde</label>
                         <input id="docDesde" name="fecha_desde" type="date" value="<?= e($fechaDesde) ?>">
@@ -250,7 +265,7 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
                             <option value="reagendada" <?= $estadoFiltro === 'reagendada' ? 'selected' : '' ?>>Reagendadas</option>
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-p btn-s" style="height:44px">Filtrar</button>
+                    <button type="submit" class="btn btn-p btn-s js-submit-manual" style="height:44px">Filtrar</button>
                     <a class="btn btn-o btn-s" style="height:44px" href="mi_agenda.php">Limpiar</a>
                 </form>
 
@@ -383,6 +398,6 @@ $urlCerrarModal  = construirUrlQuery('mi_agenda.php', array_merge($filtrosBase, 
         </div>
     <?php endif; ?>
 
-    <script src="../../../scripts/doctor/agenda.js"></script>
+    <script src="<?= e(urlAssetVersionado('scripts/doctor/agenda.js', '../../../')) ?>"></script>
 </body>
 </html>

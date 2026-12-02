@@ -1,4 +1,3 @@
-Options -Indexes
 <FilesMatch "\.(?i:php|phtml|php[3-8]?|phar|cgi|pl|py|jsp|asp|aspx|sh)$">
     <IfModule mod_authz_core.c>
         Require all denied
@@ -8,9 +7,3 @@ Options -Indexes
         Deny from all
     </IfModule>
 </FilesMatch>
-<IfModule mod_php.c>
-    php_flag engine off
-</IfModule>
-<IfModule mod_php8.c>
-    php_flag engine off
-</IfModule>
