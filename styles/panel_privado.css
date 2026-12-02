@@ -1092,3 +1092,9 @@ html.js-activo .js-submit-manual {
   gap: 8px;
   margin-bottom: 18px;
 }
+
+.cargando-seccion {
+  opacity: .55;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
