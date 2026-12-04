@@ -376,18 +376,26 @@ header {
   position: absolute;
   right: 4px;
   top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
   height: 44px;
-  padding: 0 12px;
+  padding: 0;
   border: 0;
-  border-radius: 100px;
+  border-radius: 50%;
   background: transparent;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--azul);
+  color: var(--texto-suave);
 }
 
 .boton-ojo:hover {
   background: rgba(11, 95, 165, .08);
+  color: var(--azul);
+}
+
+.boton-ojo[aria-pressed="false"] .ojo-ocultar,
+.boton-ojo[aria-pressed="true"] .ojo-ver {
+  display: none;
 }
 
 .pasos-progreso {
