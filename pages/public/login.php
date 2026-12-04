@@ -140,6 +140,7 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                     <div class="d-flex flex-column gap-1">
                         <button class="btn btn-primary btn-grande" type="submit">Entrar</button>
+                        <a class="btn btn-outline-primary btn-grande" href="registro.php">Crear cuenta</a>
                         <a class="btn btn-link btn-grande" style="color: var(--texto-suave); height: 48px" href="../../index.php">&larr; Volver al portal</a>
                     </div>
                 </form>

@@ -955,3 +955,94 @@ header {
 @media (max-width: 575px) {
   .hero-titulo { font-size: 36px; }
 }
+
+/* Formulario de crear cuenta (más compacto) */
+.registro-tarjeta {
+  max-width: 880px;
+  width: 100%;
+  padding: 24px 28px;
+  font-size: 15px;
+}
+
+.registro-tarjeta h1 {
+  font-size: 24px;
+}
+
+.registro-tarjeta .form-label {
+  font-size: 14px;
+}
+
+.registro-tarjeta .form-control,
+.registro-tarjeta .form-select {
+  height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.registro-tarjeta .btn-grande {
+  height: 44px;
+  font-size: 16px;
+}
+
+.registro-tarjeta .boton-ojo {
+  height: 32px;
+}
+
+/* Crear cuenta: acabado visual */
+.registro-tarjeta {
+  gap: 14px !important;
+  padding: 30px 34px;
+}
+
+.registro-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--azul-claro);
+  color: var(--azul);
+  font-size: 26px;
+}
+
+.registro-seccion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--azul);
+}
+
+.registro-seccion::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--azul-claro);
+}
+
+.registro-tarjeta .form-label {
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.registro-tarjeta .form-control,
+.registro-tarjeta .form-select {
+  border-radius: 10px;
+  background-color: #FFFFFF;
+}
+
+.registro-tarjeta .form-control:focus,
+.registro-tarjeta .form-select:focus {
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgba(11, 95, 165, .18);
+}
+
+.registro-tarjeta .btn-primary {
+  box-shadow: 0 4px 12px rgba(11, 95, 165, .28);
+}

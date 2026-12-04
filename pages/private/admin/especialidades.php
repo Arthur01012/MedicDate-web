@@ -137,6 +137,16 @@ $form = $enviado ?? $editar ?? [
     'descripcion'     => '',
 ];
 $modalAbierto = $abrirModal || ($editar !== null);
+$filtroEstado = (string) ($_GET['estado'] ?? '');
+if (!in_array($filtroEstado, ['activos', 'inactivos'], true)) {
+    $filtroEstado = '';
+}
+if ($filtroEstado !== '') {
+    $especialidades = array_values(array_filter($especialidades, static function ($esp) use ($filtroEstado) {
+        $activa = !isset($esp['activo']) || !empty($esp['activo']);
+        return $filtroEstado === 'activos' ? $activa : !$activa;
+    }));
+}
 $total = count($especialidades);
 $csrf = tokenCsrf();
 ?>
@@ -173,6 +183,19 @@ $csrf = tokenCsrf();
                     </div>
                     <a class="btn btn-p btn-s" href="especialidades.php#modalEspecialidad">+ Agregar especialidad</a>
                 </div>
+
+                <form method="get" action="especialidades.php" class="filtro-estado">
+                    <label for="filtroEstado">Estado</label>
+                    <select id="filtroEstado" name="estado" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        <option value="activos" <?= $filtroEstado === 'activos' ? 'selected' : '' ?>>Activas</option>
+                        <option value="inactivos" <?= $filtroEstado === 'inactivos' ? 'selected' : '' ?>>Inactivas</option>
+                    </select>
+                    <noscript><button type="submit" class="btn btn-o btn-s">Filtrar</button></noscript>
+                    <?php if ($filtroEstado !== ''): ?>
+                        <a class="btn btn-o btn-s" href="especialidades.php">Quitar filtro</a>
+                    <?php endif; ?>
+                </form>
 
                 <div class="tw">
                     <table>
@@ -229,7 +252,7 @@ $csrf = tokenCsrf();
                         </tbody>
                     </table>
                     <?php if ($total === 0): ?>
-                        <div class="vacio">Todavía no hay especialidades registradas.</div>
+                        <div class="vacio"><?= $filtroEstado !== '' ? 'No hay especialidades con ese estado.' : 'Todavía no hay especialidades registradas.' ?></div>
                     <?php endif; ?>
                 </div>
             </div>
