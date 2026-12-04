@@ -145,22 +145,18 @@ require __DIR__ . '/../../includes/header.php';
                                 <p><?= e((string) $medico['descripcion_publica']) ?></p>
                             <?php endif; ?>
                             <div class="esp-horarios">
-                                <?php if (count($gruposHorario) === 0): ?>
-                                    <span class="dias-chip"><i class="bi bi-calendar-check" aria-hidden="true"></i> Horario por confirmar</span>
-                                <?php else: ?>
-                                    <?php foreach ($gruposHorario as $clave => $dias):
-                                        if (!str_contains((string) $clave, '|') || !is_array($dias)) {
-                                            continue;
-                                        }
-                                        [$desde, $hasta] = explode('|', (string) $clave, 2);
-                                        $textoDias = textoDias($dias);
-                                        if ($textoDias === '') {
-                                            continue;
-                                        }
-                                    ?>
-                                        <span class="dias-chip"><i class="bi bi-calendar-check" aria-hidden="true"></i> <?= e($textoDias) ?> · <?= e($desde) ?> – <?= e($hasta) ?></span>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
+                                <?php foreach ($gruposHorario as $clave => $dias):
+                                    if (!str_contains((string) $clave, '|') || !is_array($dias)) {
+                                        continue;
+                                    }
+                                    [$desde, $hasta] = explode('|', (string) $clave, 2);
+                                    $textoDias = textoDias($dias);
+                                    if ($textoDias === '') {
+                                        continue;
+                                    }
+                                ?>
+                                    <span class="dias-chip"><i class="bi bi-calendar-check" aria-hidden="true"></i> <?= e($textoDias) ?> · <?= e($desde) ?> – <?= e($hasta) ?></span>
+                                <?php endforeach; ?>
                             </div>
                         </article>
                     </div>
