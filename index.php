@@ -4,6 +4,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/cliente_api.php';
 require_once __DIR__ . '/includes/helpers_vista.php';
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+
 $baseSitio = rtrim(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')), '/\\') . '/';
 $respHero = consumirEndpointApi('portal/hero.php', 'GET', ['modo' => 'publico']);
 $slides = ($respHero['ok'] && is_array($respHero['datos']['slides'] ?? null))
