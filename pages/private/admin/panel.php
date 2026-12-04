@@ -8,9 +8,6 @@ $titulo = 'Panel general';
 $resp    = consumirEndpointApi('apis_admin/panel.php', 'GET', [], null, obtenerTokenSesionWeb());
 $t       = $resp['datos']['totales'] ?? [];
 $medicos = $resp['datos']['medicos'] ?? [];
-
-$maxEstado = max(1, $t['programadas'] ?? 0, $t['atendidas'] ?? 0, $t['canceladas'] ?? 0);
-$maxMedico = max(1, $medicos[0]['total'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -38,35 +35,51 @@ $maxMedico = max(1, $medicos[0]['total'] ?? 0);
       <div class="grid g2">
         <div class="panel">
           <h3 style="font-size:18px;margin-bottom:16px">Citas por estado</h3>
-          <div class="lista-barras">
-            <div class="fila">
-              <span>Programada</span>
-              <div class="pista"><div class="relleno" style="width:<?= ($t['programadas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
-              <span class="valor"><?= $t['programadas'] ?? 0 ?></span>
-            </div>
-            <div class="fila">
-              <span>Atendida</span>
-              <div class="pista"><div class="relleno ok" style="width:<?= ($t['atendidas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
-              <span class="valor"><?= $t['atendidas'] ?? 0 ?></span>
-            </div>
-            <div class="fila">
-              <span>Cancelada</span>
-              <div class="pista"><div class="relleno rojo" style="width:<?= ($t['canceladas'] ?? 0) * 100 / $maxEstado ?>%"></div></div>
-              <span class="valor"><?= $t['canceladas'] ?? 0 ?></span>
-            </div>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Citas</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Programadas</td>
+                  <td><?= $t['programadas'] ?? 0 ?></td>
+                </tr>
+                <tr>
+                  <td>Atendidas</td>
+                  <td><?= $t['atendidas'] ?? 0 ?></td>
+                </tr>
+                <tr>
+                  <td>Canceladas</td>
+                  <td><?= $t['canceladas'] ?? 0 ?></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
         <div class="panel">
           <h3 style="font-size:18px;margin-bottom:16px">Citas por médico</h3>
-          <div class="lista-barras">
-            <?php foreach ($medicos as $medico): ?>
-              <div class="fila">
-                <span><?= htmlspecialchars($medico['nombre']) ?></span>
-                <div class="pista"><div class="relleno" style="width:<?= $medico['total'] * 100 / $maxMedico ?>%"></div></div>
-                <span class="valor"><?= $medico['total'] ?></span>
-              </div>
-            <?php endforeach; ?>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Médico</th>
+                  <th>Citas</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($medicos as $medico): ?>
+                  <tr>
+                    <td><?= htmlspecialchars($medico['nombre']) ?></td>
+                    <td><?= $medico['total'] ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
