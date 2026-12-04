@@ -252,4 +252,3 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </main>
 
-<?php require __DIR__ . '/../../includes/pie_esp.php'; ?>
