@@ -20,11 +20,11 @@ $scriptsExtra = isset($scriptsExtra) && is_array($scriptsExtra) ? $scriptsExtra 
                 <h2>Explorar</h2>
                 <a href="<?= htmlspecialchars($rutaBase . 'index.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'inicio' ? ' aria-current="page"' : '' ?>>Inicio</a>
                 <a href="<?= htmlspecialchars($rutaBase . 'pages/public/especialidades.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'especialidades' ? ' aria-current="page"' : '' ?>>Especialidades</a>
-                <a href="<?= htmlspecialchars($rutaBase . 'index.php#servicios', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Servicios</a>
+                <a href="<?= htmlspecialchars($rutaBase . 'pages/public/servicios.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Servicios</a>
             </div>
             <div class="col-6 col-md-auto">
                 <h2>Información</h2>
-                <a href="<?= htmlspecialchars($rutaBase . 'index.php#ubicacion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Quiénes somos</a>
+                <a href="<?= htmlspecialchars($rutaBase . 'pages/public/nosotros.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Quiénes somos</a>
                 <a href="<?= htmlspecialchars($rutaBase . 'pages/public/consejos.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'consejos' ? ' aria-current="page"' : '' ?>>Consejos y noticias</a>
                 <a href="<?= htmlspecialchars($rutaBase . 'pages/public/faq.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'faq' ? ' aria-current="page"' : '' ?>>Preguntas frecuentes</a>
                 <a href="<?= htmlspecialchars($rutaBase . 'pages/public/aviso.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"<?= $pagina === 'aviso' ? ' aria-current="page"' : '' ?>>Aviso de privacidad</a>

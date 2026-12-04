@@ -129,7 +129,10 @@ require __DIR__ . '/../../includes/header.php';
                         <label class="form-label" for="clave">Contraseña</label>
                         <div class="position-relative">
                             <input class="form-control pe-5" style="height: 52px" id="clave" name="clave" type="password" autocomplete="current-password" required>
-                            <button class="boton-ojo" id="botonOjo" type="button" aria-pressed="false" aria-controls="clave" aria-label="Mostrar contraseña">Mostrar</button>
+                            <button class="boton-ojo" id="botonOjo" type="button" aria-pressed="false" aria-controls="clave" aria-label="Mostrar contraseña">
+                                <svg class="ojo-ver" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="ojo-ocultar" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
                         </div>
                     </div>
                     <div class="text-end">
@@ -137,6 +140,7 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                     <div class="d-flex flex-column gap-1">
                         <button class="btn btn-primary btn-grande" type="submit">Entrar</button>
+                        <a class="btn btn-outline-primary btn-grande" href="registro.php">Crear cuenta</a>
                         <a class="btn btn-link btn-grande" style="color: var(--texto-suave); height: 48px" href="../../index.php">&larr; Volver al portal</a>
                     </div>
                 </form>
@@ -145,4 +149,7 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </main>
 
-<?php require __DIR__ . '/../../includes/pie_esp.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= e(urlAssetVersionado('scripts/auth/login.js', $rutaBase)) ?>"></script>
+</body>
+</html>

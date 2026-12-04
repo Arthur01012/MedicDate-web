@@ -29,7 +29,7 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font: 16px/1.5 Roboto, "Segoe UI", Arial, sans-serif;
+  font: 17px/1.5 Roboto, "Segoe UI", Arial, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -60,7 +60,7 @@ button {
 #demo {
   background: #101820;
   color: #E6EDF5;
-  font-size: 13px;
+  font-size: 14px;
   padding: 8px 0;
 }
 
@@ -81,7 +81,7 @@ button {
   border: 0;
   border-radius: 999px;
   padding: 4px 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 #demo button:hover,
@@ -136,7 +136,7 @@ button {
 .btn-s {
   height: 34px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .btn-l {
@@ -156,7 +156,7 @@ button {
 }
 
 .campo label {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--suave);
 }
@@ -187,7 +187,7 @@ button {
 
 .err {
   color: var(--rojo);
-  font-size: 14px;
+  font-size: 15px;
   margin: 0 0 12px;
 }
 
@@ -195,7 +195,7 @@ button {
   display: inline-block;
   padding: 2px 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -237,7 +237,7 @@ button {
   align-items: center;
   justify-content: center;
   font-style: normal;
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1;
 }
 
@@ -281,7 +281,7 @@ button {
 .ic.g {
   width: 72px;
   height: 72px;
-  font-size: 26px;
+  font-size: 28px;
 }
 
 .filtro {
@@ -335,7 +335,7 @@ aside.lat .marca {
 }
 
 aside.lat .tit {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .07em;
   text-transform: uppercase;
   color: var(--suave);
@@ -349,13 +349,13 @@ aside.lat a {
   padding: 10px 14px;
   border-radius: 999px;
   color: var(--texto);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 aside.lat a.marca {
   color: var(--azul);
-  font-size: 20px;
+  font-size: 21px;
   padding: 4px 12px 16px;
 }
 
@@ -383,14 +383,14 @@ aside.lat a.on {
 }
 
 .bar h1 {
-  font-size: 26px;
+  font-size: 28px;
 }
 
 .bar .u {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--suave);
 }
 
@@ -404,7 +404,7 @@ aside.lat a.on {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .panel {
@@ -433,7 +433,7 @@ aside.lat a.on {
 }
 
 .resu span {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--suave);
 }
 
@@ -448,7 +448,7 @@ table {
 
 th {
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--suave);
   font-weight: 500;
   padding: 10px 12px;
@@ -459,7 +459,7 @@ th {
 td {
   padding: 12px;
   border-bottom: 1px solid var(--linea);
-  font-size: 15px;
+  font-size: 16px;
   vertical-align: middle;
 }
 
@@ -514,7 +514,7 @@ tbody tr:hover {
   grid-template-columns: 1fr 2fr 32px;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .lista-barras .pista {
@@ -560,7 +560,7 @@ tbody tr:hover {
   border: 1px solid var(--linea);
   color: var(--texto);
   font-weight: 500;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .accesos a:hover {
@@ -624,7 +624,7 @@ tbody tr:hover {
 }
 
 .mc h3 {
-  font-size: 22px;
+  font-size: 24px;
   margin-bottom: 16px;
 }
 
@@ -639,7 +639,7 @@ tbody tr:hover {
   display: grid;
   grid-template-columns: 130px 1fr;
   gap: 8px 12px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .kv b {
@@ -660,7 +660,7 @@ tbody tr:hover {
   pointer-events: none;
   transition: .25s;
   z-index: 200;
-  font-size: 14px;
+  font-size: 15px;
   max-width: 90vw;
 }
 
@@ -692,7 +692,7 @@ tbody tr:hover {
 }
 
 .pag-info {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--suave);
 }
 
@@ -711,7 +711,7 @@ tbody tr:hover {
   border: 1px solid var(--borde);
   background: var(--campo);
   color: var(--texto);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   transition: background .15s, color .15s, border-color .15s;
 }
@@ -736,7 +736,7 @@ tbody tr:hover {
 .pag-puntos {
   padding: 0 4px;
   color: var(--suave);
-  font-size: 14px;
+  font-size: 15px;
   user-select: none;
 }
 
@@ -795,7 +795,7 @@ span.pag-btn.disabled {
   gap: 10px;
   align-items: center;
   margin: 10px 0 12px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--suave);
 }
 
@@ -819,7 +819,7 @@ span.pag-btn.disabled {
   border: 1px solid var(--borde);
   background: var(--campo);
   color: var(--azul);
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -974,7 +974,7 @@ html.js-activo .js-submit-manual {
 }
 
 .slot-meta {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--suave);
   line-height: 1.35;
 }
@@ -1009,7 +1009,7 @@ html.js-activo .js-submit-manual {
 }
 
 .sec-form {
-  font-size: 13px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: .06em;
   color: var(--azul);
@@ -1032,7 +1032,7 @@ html.js-activo .js-submit-manual {
   border-radius: 12px;
   background: var(--campo);
   padding: 12px 14px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .hist-item-cab {
@@ -1071,7 +1071,7 @@ html.js-activo .js-submit-manual {
 
 .curp-code {
   font-family: Consolas, "Courier New", monospace;
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: .03em;
   color: var(--azul-osc);
 }
@@ -1097,4 +1097,110 @@ html.js-activo .js-submit-manual {
   opacity: .55;
   pointer-events: none;
   transition: opacity .15s ease;
+}
+
+/* Filtros del listado de citas */
+#formFiltrosAgenda {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+#formFiltrosAgenda .campo {
+  min-width: 0 !important;
+}
+
+#formFiltrosAgenda .campo input,
+#formFiltrosAgenda .campo select {
+  width: 100%;
+  height: 48px;
+}
+
+@media (max-width: 1200px) {
+  #formFiltrosAgenda {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  #formFiltrosAgenda {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Campo de contraseña con botón de ojo */
+.campo-clave {
+  position: relative;
+}
+
+.campo-clave input {
+  padding-right: 60px;
+}
+
+.boton-ojo {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--suave);
+}
+
+.boton-ojo:hover {
+  background: rgba(11, 95, 165, .08);
+  color: var(--azul);
+}
+
+.boton-ojo[aria-pressed="false"] .ojo-ocultar,
+.boton-ojo[aria-pressed="true"] .ojo-ver {
+  display: none;
+}
+
+/* Filtro de estado (listas del admin) */
+.filtro-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: var(--alta);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+}
+
+.filtro-estado label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--suave);
+}
+
+.filtro-estado select {
+  min-width: 180px;
+  padding: 9px 36px 9px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--campo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2343494F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.filtro-estado select:focus {
+  outline: 2px solid var(--azul);
+  border-color: var(--azul);
 }

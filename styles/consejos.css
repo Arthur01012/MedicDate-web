@@ -5,7 +5,7 @@
 }
 
 .consejos-banda h1 {
-  font-size: 34px;
+  font-size: 38px;
   font-weight: 700;
   margin: 0 0 6px;
   color: var(--texto, #191C1F);
@@ -30,7 +30,7 @@
   border: 1px solid var(--borde, #6F7983);
   background: transparent;
   color: var(--texto, #191C1F);
-  font-size: 15px;
+  font-size: 17px;
   cursor: pointer;
   transition: background .15s, border-color .15s;
 }
@@ -135,7 +135,7 @@
   display: inline-block;
   padding: 2px 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -151,7 +151,7 @@
 
 .consejo-card h2,
 .consejo-card h3 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   margin: 14px 0 8px;
   color: var(--texto, #191C1F);
@@ -160,12 +160,12 @@
 .consejo-card p {
   margin: 0;
   color: var(--texto-suave, #43494F);
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .consejo-card .consejo-fecha {
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .consejos-vacio {
@@ -197,7 +197,7 @@
 .consejo-articulo p {
   margin: 0 0 16px;
   color: var(--texto, #191C1F);
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.6;
 }
 
@@ -217,7 +217,7 @@
 }
 
 .pag-info {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--texto-suave, #43494F);
 }
 
@@ -236,7 +236,7 @@
   border: 1px solid var(--borde, #6F7983);
   background: var(--superficie-campo, #F7FAFD);
   color: var(--texto, #191C1F);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   transition: background .15s, color .15s, border-color .15s;
 }
@@ -261,7 +261,7 @@
 .pag-puntos {
   padding: 0 4px;
   color: var(--texto-suave, #43494F);
-  font-size: 14px;
+  font-size: 16px;
   user-select: none;
 }
 
