@@ -6,14 +6,14 @@
 
 .info-banda h1 {
   margin: 0;
-  font-size: 40px;
+  font-size: 45px;
   font-weight: 700;
 }
 
 .info-banda p {
   margin: 12px 0 0;
   max-width: 60ch;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--texto-suave);
 }
 
@@ -55,7 +55,7 @@
 
 .faq-mas {
   flex: none;
-  font-size: 24px;
+  font-size: 27px;
   line-height: 1;
   color: var(--azul);
 }
@@ -95,7 +95,7 @@
 .aviso-fecha {
   max-width: 760px;
   margin: 16px 0 0;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--texto-suave);
 }
 
@@ -109,5 +109,5 @@
 
 @media (max-width: 575.98px) {
   .info-banda { padding: 32px 0; }
-  .info-banda h1 { font-size: 32px; }
+  .info-banda h1 { font-size: 36px; }
 }
