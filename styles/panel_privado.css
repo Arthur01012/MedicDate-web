@@ -1128,3 +1128,39 @@ html.js-activo .js-submit-manual {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Campo de contraseña con botón de ojo */
+.campo-clave {
+  position: relative;
+}
+
+.campo-clave input {
+  padding-right: 60px;
+}
+
+.boton-ojo {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--suave);
+}
+
+.boton-ojo:hover {
+  background: rgba(11, 95, 165, .08);
+  color: var(--azul);
+}
+
+.boton-ojo[aria-pressed="false"] .ojo-ocultar,
+.boton-ojo[aria-pressed="true"] .ojo-ver {
+  display: none;
+}

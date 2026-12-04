@@ -7,7 +7,6 @@ function verOcultarClave() {
     }
     const oculta = txtClave.type === "password";
     txtClave.type = oculta ? "text" : "password";
-    botonOjo.textContent = oculta ? "Ocultar" : "Mostrar";
     botonOjo.setAttribute("aria-pressed", String(oculta));
     botonOjo.setAttribute("aria-label", oculta ? "Ocultar contraseña" : "Mostrar contraseña");
 }
