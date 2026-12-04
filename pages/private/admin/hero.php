@@ -23,6 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
 
         if ($tituloSlide === '') {
             $error = 'Escribe el título.';
+        } elseif (mb_strlen($tituloSlide) < 5) {
+            $error = 'El título debe tener al menos 5 caracteres.';
+        } elseif (mb_strlen($texto) < 10) {
+            $error = 'El texto debe tener al menos 10 caracteres.';
         }
 
         $archivoSubidoNuevo = null;
@@ -285,11 +289,11 @@ $csrf = tokenCsrf();
 
                 <div class="campo">
                     <label for="slideTitulo">Título</label>
-                    <input id="slideTitulo" name="titulo" type="text" maxlength="80" value="<?= e($form['titulo']) ?>" placeholder="Cuidamos de tu Salud" required>
+                    <input id="slideTitulo" name="titulo" type="text" minlength="5" maxlength="80" value="<?= e($form['titulo']) ?>" placeholder="Cuidamos de tu Salud" required>
                 </div>
                 <div class="campo">
                     <label for="slideTexto">Texto</label>
-                    <textarea id="slideTexto" name="texto" maxlength="255" placeholder="Atención médica integral con tecnología avanzada..."><?= e($form['texto']) ?></textarea>
+                    <textarea id="slideTexto" name="texto" minlength="10" maxlength="255" required placeholder="Atención médica integral con tecnología avanzada..."><?= e($form['texto']) ?></textarea>
                 </div>
                 <div class="campo">
                     <label for="slideBoton">Texto del botón</label>

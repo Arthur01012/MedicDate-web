@@ -27,6 +27,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'El nombre puede tener máximo 100 caracteres.';
         } elseif (mb_strlen($resumen) > 200) {
             $error = 'El resumen puede tener máximo 200 caracteres.';
+        } elseif (mb_strlen($nombre) < 4) {
+            $error = 'El nombre debe tener al menos 4 caracteres.';
+        } elseif (mb_strlen($resumen) < 10) {
+            $error = 'El resumen debe tener al menos 10 caracteres.';
+        } elseif (mb_strlen($descripcion) < 20) {
+            $error = 'El detalle debe tener al menos 20 caracteres.';
         }
 
         if ($error === '') {
@@ -245,15 +251,15 @@ $csrf = tokenCsrf();
 
                 <div class="campo">
                     <label for="espNombre">Nombre *</label>
-                    <input id="espNombre" name="nombre" type="text" maxlength="100" value="<?= e($form['nombre']) ?>" placeholder="Medicina general" required>
+                    <input id="espNombre" name="nombre" type="text" minlength="4" maxlength="100" value="<?= e($form['nombre']) ?>" placeholder="Medicina general" required>
                 </div>
                 <div class="campo">
                     <label for="espResumen">Resumen *</label>
-                    <input id="espResumen" name="resumen" type="text" maxlength="200" value="<?= e($form['resumen']) ?>" placeholder="Primer contacto y atención integral." required>
+                    <input id="espResumen" name="resumen" type="text" minlength="10" maxlength="200" value="<?= e($form['resumen']) ?>" placeholder="Primer contacto y atención integral." required>
                 </div>
                 <div class="campo">
                     <label for="espDetalle">Detalle *</label>
-                    <textarea id="espDetalle" name="descripcion" rows="5" required><?= e($form['descripcion']) ?></textarea>
+                    <textarea id="espDetalle" name="descripcion" rows="5" minlength="20" required><?= e($form['descripcion']) ?></textarea>
                 </div>
 
                 <div class="pie">
