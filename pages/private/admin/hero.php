@@ -224,7 +224,7 @@ $csrf = tokenCsrf();
                         <thead>
                             <tr>
                                 <th>Orden</th>
-                                <th>Color</th>
+                                <th>Imagen</th>
                                 <th>Título</th>
                                 <th>Texto</th>
                                 <th>Botón</th>
@@ -234,10 +234,18 @@ $csrf = tokenCsrf();
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($slides as $slide): ?>
+                            <?php foreach ($slides as $slide):
+                                $srcThumb = urlImagenSitio((string) ($slide['imagen_ruta'] ?? ''), '../../../', 'img/hero');
+                            ?>
                                 <tr>
                                     <td><?= (int) $slide['orden'] ?></td>
-                                    <td><span class="miniatura" style="background:<?= e($slide['color_fondo']) ?>"></span></td>
+                                    <td>
+                                        <?php if ($srcThumb !== ''): ?>
+                                            <img class="thumb-noticia" src="<?= e($srcThumb) ?>" alt="<?= e($slide['titulo']) ?>">
+                                        <?php else: ?>
+                                            <span class="miniatura" style="background:<?= e($slide['color_fondo']) ?>"></span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><?= e($slide['titulo']) ?></td>
                                     <td><?= e($slide['texto']) ?></td>
                                     <td><?= e($slide['boton_texto']) ?></td>
