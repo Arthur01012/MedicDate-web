@@ -145,4 +145,7 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </main>
 
-<?php require __DIR__ . '/../../includes/pie_esp.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= e(urlAssetVersionado('scripts/auth/login.js', $rutaBase)) ?>"></script>
+</body>
+</html>

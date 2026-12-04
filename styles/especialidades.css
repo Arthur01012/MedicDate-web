@@ -6,19 +6,21 @@
 
 .esp-banda h1 {
   margin: 0;
-  font-size: 40px;
+  font-size: 45px;
   font-weight: 700;
 }
 
 .esp-banda p {
   margin: 12px 0 0;
   max-width: 60ch;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--texto-suave);
 }
 
 .esp-tarjeta {
   height: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -45,20 +47,20 @@
   border-radius: 50%;
   background: var(--azul-claro);
   font-family: Montserrat, Roboto, sans-serif;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--azul);
 }
 
 .esp-tarjeta h2 {
   margin: 16px 0 8px;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
 }
 
 .esp-tarjeta p {
   margin: 0 0 16px;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
   color: var(--texto-suave);
 }
@@ -80,7 +82,7 @@
 
 .esp-detalle {
   max-width: 70ch;
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.6;
   white-space: pre-line;
 }
@@ -110,5 +112,5 @@
 
 @media (max-width: 575.98px) {
   .esp-banda { padding: 32px 0; }
-  .esp-banda h1 { font-size: 32px; }
+  .esp-banda h1 { font-size: 36px; }
 }
